@@ -11,16 +11,20 @@ set -u
 umask 022
 ROOT=''
 ((EUID == 0)) && PATH=/usr/bin || ROOT=${STEAM_SESSION_ROOT:?fast-gamescope runs as root}
-FROM=$ROOT/usr/bin/gamescope
-COPY=$ROOT/usr/lib/steam-session/gamescope
+# shellcheck source=usr/lib/steam-session/paths.sh
+. "$ROOT/usr/lib/steam-session/paths.sh" || exit 1
+FROM=$ROOT/$ARCH_GAMESCOPE
+COPY=$ROOT/$FAST_GAMESCOPE
+NEW=$COPY.$UNFINISHED
 
 give_up() {
-    rm -f -- "${COPY:?}.new" "${COPY:?}"
+    rm -f -- "${NEW:?}" "${COPY:?}"
     echo "The Steam session runs Gamescope at normal priority: $1" >&2
     exit "$2"
 }
 
+trap 'give_up "it was interrupted." 1' INT TERM HUP
 [[ -f $FROM ]] || give_up "Gamescope is not installed." 0
-install -m 755 -- "$FROM" "$COPY.new" || give_up "it could not be copied." 1
-setcap cap_sys_nice=eip "$COPY.new" || give_up "the permission could not be given." 1
-mv -fT -- "$COPY.new" "$COPY" || give_up "the copy could not be put in place." 1
+install -m 755 -- "$FROM" "$NEW" || give_up "it could not be copied." 1
+setcap cap_sys_nice=eip "$NEW" || give_up "the permission could not be given." 1
+mv -fT -- "$NEW" "$COPY" || give_up "the copy could not be put in place." 1

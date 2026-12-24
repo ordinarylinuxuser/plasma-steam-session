@@ -100,7 +100,7 @@ check_files
 report "Installed files"
 check_steam_asks
 report "What Steam looks for"
-has_fast_gamescope && [[ $(getcap "$FAST_GAMESCOPE") == *cap_sys_nice* ]] ||
+has_fast_gamescope && [[ $(getcap "$ROOT/$FAST_GAMESCOPE") == *cap_sys_nice* ]] ||
     echo "NOTE   Gamescope runs at normal priority, so the picture can be less smooth. Run the installer again."
 [[ -s $LOG_DIR/last-switch-failed ]] &&
     echo "NOTE   The last Return to Gaming Mode needed a password: $(plain "$(head -c 400 "$LOG_DIR/last-switch-failed")")"

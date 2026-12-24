@@ -5,6 +5,9 @@
 # Every removal names its target with ${...:?}, so an empty name stops the script
 # and never turns into a removal of / or a folder of the system.
 
+# shellcheck source=usr/lib/steam-session/paths.sh
+. "${BASH_SOURCE[0]%/*}/paths.sh" || exit 1
+
 # Never empty, for the same reason.
 ROOT=/
 if ((EUID != 0)); then
@@ -21,9 +24,6 @@ LIST=$STATE/installed
 # Read by the scripts that source this file.
 # shellcheck disable=SC2034
 ICON=usr/share/applications/steam-session-return.desktop
-# The session's own copy of Gamescope, which fast-gamescope makes.
-# shellcheck disable=SC2034
-COPY=usr/lib/steam-session/gamescope
 # The login manager reads the one allowed login through this link. What it points to
 # is in memory, so a login never outlasts a restart.
 # shellcheck disable=SC2034

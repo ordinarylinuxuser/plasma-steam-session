@@ -19,7 +19,7 @@ make() { run bash "$BOX/usr/lib/steam-session/fast-gamescope"; }
 ready
 make
 check "SES-05.5 there is a copy" cmp "$BOX/usr/bin/gamescope" "$BOX/$FAST"
-check "SES-05.5 it has the permission before it is in place" grep -q "^setcap cap_sys_nice=eip $BOX/$FAST.new" "$HOME/called"
+check "SES-05.5 it has the permission before it is in place" grep -q "^setcap cap_sys_nice=eip $BOX/$FAST.steam-session-new" "$HOME/called"
 check "Arch's own Gamescope is left alone" lacks "$(<"$HOME/called")" "/usr/bin/gamescope"
 run bash "$BOX/usr/bin/gamescope-session"
 check "SES-05.5 the session runs the copy" grep -q "^$BOX/$FAST -e" "$HOME/called"
@@ -37,10 +37,20 @@ done
 
 stub setcap 'exit 1'
 make
-check "with no permission given, there is no copy" test ! -e "$BOX/$FAST" -a ! -e "$BOX/$FAST.new"
+check "with no permission given, there is no copy" test ! -e "$BOX/$FAST" -a ! -e "$BOX/$FAST.steam-session-new"
 check "and it says so" has "$OUT" "normal priority: the permission could not be given"
 run bash "$BOX/usr/bin/gamescope-session"
 check "the session still starts" equal "$CODE" 0
+ready
+mkdir "$BOX/own" && printf '#!/bin/bash\n# my own build\n' >"$BOX/own/gamescope" && chmod +x "$BOX/own/gamescope"
+PATH=$BOX/own:$PATH
+make
+run bash "$BOX/usr/bin/gamescope-session"
+check "ERR-007 another Gamescope in PATH does not turn the copy off" grep -q "^$BOX/$FAST -e" "$HOME/called"
+ready
+stub setcap 'kill -TERM $PPID; sleep 0.2'
+make
+check "ERR-008 interrupted, it leaves nothing behind" test -z "$(find "$BOX/usr/lib/steam-session" -name 'gamescope*')"
 ready
 make
 rm "$BOX/usr/bin/gamescope"

@@ -107,7 +107,7 @@ reason_from_log() { # reason_from_log <code>
 build_args() {
     GAMESCOPE=gamescope ARGS=(-e)
     if has_fast_gamescope; then
-        GAMESCOPE=$FAST_GAMESCOPE
+        GAMESCOPE=$ROOT/$FAST_GAMESCOPE
     else
         log "Gamescope runs at normal priority, since the session's own copy is missing or out of date. Run the installer again."
     fi
