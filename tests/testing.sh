@@ -43,7 +43,7 @@ computer() {
     touch "$BOX/usr/share/wayland-sessions/plasma.desktop"
     # Records its arguments, and ends at once, which these tests let pass.
     sed -i 's/^AT_ONCE=5$/AT_ONCE=0/' "$BOX/usr/bin/gamescope-session"
-    stub gamescope 'echo "gamescope $*" >>"$HOME/called"; echo "GAMESCOPE_MODE_SAVE_FILE=$GAMESCOPE_MODE_SAVE_FILE" >>"$HOME/called"'
+    stub gamescope 'echo "gamescope $*" >>"$HOME/called"; env >"$HOME/environment"'
 }
 
 screen() { # screen <card-connector> <connected|disconnected> <sizes...>

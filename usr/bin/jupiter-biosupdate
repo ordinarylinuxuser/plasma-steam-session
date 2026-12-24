@@ -1,7 +1,3 @@
 #!/bin/bash
-
-# As this is running on a standard Linux install
-# state that no updates configured for this bios
-# and exit
+# Steam asks this about firmware for the Steam Deck. There is none for this computer.
 echo "No updates configured for this bios"
-exit 0;

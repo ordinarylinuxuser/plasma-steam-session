@@ -1,6 +1,4 @@
 #!/bin/bash
-
-# Steam client updates are managed separately,
-# so in this case return exit code 7 stating 
-# no system updates.
-exit 7;
+# Steam's system update page asks this. Arch is updated from the desktop, so the
+# answer to every question is 7, which tells Steam there is nothing to update.
+exit 7

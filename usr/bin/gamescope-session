@@ -90,6 +90,11 @@ build_args() {
 
 run_gamescope() {
     local reader
+    # Steam handles the keyboard's volume keys, and shows the level.
+    export STEAM_ENABLE_VOLUME_HANDLER=1
+    # Games can use HDR, through Gamescope's own Vulkan layer.
+    export ENABLE_GAMESCOPE_WSI=1
+    # Gamescope keeps the resolution chosen in Steam's display settings here.
     export GAMESCOPE_MODE_SAVE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/gamescope/modes.cfg"
     mkdir -p "${GAMESCOPE_MODE_SAVE_FILE%/*}"
     log "Starting: gamescope ${ARGS[*]} -- steam -steamdeck -steamos3"

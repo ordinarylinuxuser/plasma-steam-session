@@ -1,8 +1,3 @@
 #!/bin/bash
-
-# Exit immediately on error and throw an error
-# when using undefined variables
-set -eu
-
-# Run the jupiter-biosupdate script
-exec /usr/bin/jupiter-biosupdate "$0"
+# Steam calls jupiter-biosupdate here, as on SteamOS. It needs no root on Arch.
+exec "${0%/*}/../jupiter-biosupdate" "$@"

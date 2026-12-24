@@ -1,8 +1,3 @@
 #!/bin/bash
-
-# Exit immediately on error and throw an error
-# when using undefined variables
-set -eu
-
-# Run the steamos-update script
-exec /usr/bin/steamos-update "$0"
+# Steam calls steamos-update here, as on SteamOS. It needs no root on Arch.
+exec "${0%/*}/../steamos-update" "$@"
