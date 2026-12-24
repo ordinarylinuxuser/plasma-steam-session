@@ -48,7 +48,7 @@ bad() { # bad <setting line> <what the message names>
     check "SES-04.5 $1 is named" has "$OUT" "$2"
     check "SES-04.5 $1 does not start Gamescope" test ! -e "$HOME/called"
     check "SES-04.5 $1 leaves the file" cmp "$BOX/before" "$(settings)"
-    check "SES-08 $1 ends with an error" equal "$CODE" 1
+    check "SES-08.1 $1 brings the login screen back" equal "$CODE" 0
 }
 bad 'WIDTH=wide' 'WIDTH in the settings is "wide"'
 bad 'REFRESH=0' 'REFRESH in the settings is "0"'
@@ -109,7 +109,20 @@ computer
 stub gamescope 'echo "[gamescope] vulkan: vkCreateInstance failed (VkResult: -9)"; exit 134'
 start
 check "SES-08.1 a crash at the start is explained" has "$OUT" "no working graphics driver"
-check "SES-08 the session's code is passed on" equal "$CODE" 134
+check "SES-08.1 a crash brings the login screen back" equal "$CODE" 0
+computer
+stub gamescope 'exit 1'
+start
+check "SES-08.1 so does a crash that ends with 1" equal "$CODE" 0
+check "SES-08.1 the login manager never gets a 1" test -z "$(grep -nE 'exit ([1-9]|"?\$)' "$REPO/usr/bin/gamescope-session")"
+computer
+stub gamescope 'echo "[gamescope] launch: Primary child shut down!"; kill -PIPE $$'
+start
+check "closing Steam in the normal way shows no message" lacks "$OUT" "could not start"
+computer
+stub gamescope 'kill -PIPE $$'
+start
+check "a broken pipe for another reason does" has "$OUT" "stopped with code 141"
 computer
 sed -i 's/^SHORT=60/SHORT=1/' "$BOX/usr/bin/gamescope-session"
 stub gamescope 'sleep 1.2; echo "Error: the game took everything down"; exit 139'

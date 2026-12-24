@@ -4,12 +4,19 @@ Issues we ran into, newest group first, so the next person or agent does not deb
 
 Each entry has a short title, the date, and a status (Fixed, Workaround, Open, Harmless, or Avoid), then the symptom with the exact error text, the cause, and the fix.
 
+## The login screen does not come back after a session fails (2026-12-24, Fixed)
+
+- **Symptom.** The Steam session showed why it could not start, and pressing a key seemed to do nothing. The message stayed on the screen.
+- **Cause.** The key worked, and the session ended with code 1. Plasma Login Manager 6.8.4 passes that code on in `HelperApp::sessionFinished`, and `Display::slotHelperFinished` reads 1 as `HELPER_AUTH_ERROR`, a wrong password. It then waits for a login screen that is not there any more.
+- **Fix.** `gamescope-session` always ends with 0. What went wrong is in its log.
+- **Next time.** Any session script for this login manager must not end with 1. `Ctrl+Alt+F3` gives a text login when it is stuck.
+
 ## The reason a session cannot start stays invisible (2026-12-24, Fixed)
 
 - **Symptom.** With a wrong setting, the Steam session showed a blank screen in place of its message. The owner restarted the computer.
 - **Cause.** Plasma Login Manager 6.8.4 puts the screen in graphics mode just before it starts a session, "to prevent flickering", in `jumpToVt` of `VirtualTerminal.cpp`. The kernel draws no text in that mode.
 - **Fix.** `gamescope-session` switches the screen back to text mode before it writes, through Python, which Steam needs already.
-- **How it was tried.** In a small virtual machine that hands over the screen as the login manager does: no pixel lit before, and the whole message after. A key and the 30 seconds both ended it there. Not yet seen again on the host.
+- **How it was tried.** In a small virtual machine that hands over the screen as the login manager does: no pixel lit before, and the whole message after. A key and the 30 seconds both ended it there. The owner then saw the message on the host.
 
 ## The Gamescope session no longer logs in (2026-12-24, Fixed)
 

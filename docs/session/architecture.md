@@ -29,6 +29,7 @@ The folders `usr/` and `etc/` hold every file as it is installed, so the repo is
 3. When a check fails, it writes the reason to the text screen the login manager gave it, waits, and ends.
 4. Otherwise it runs Gamescope, with Steam inside, and the output goes to the log.
 
+- **It always ends with 0.** The login manager takes a 1 for a wrong password, and never comes back.
 - **Graphics check.** It reads the Vulkan driver's file and asks `ldd` which of its libraries are missing. That needs no extra package, and names the file.
 - **Screen check.** The kernel lists each screen and its sizes under `/sys/class/drm`. With the chosen one unplugged, the fixed size is dropped, and Gamescope picks another screen.
 
