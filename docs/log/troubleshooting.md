@@ -4,6 +4,15 @@ Issues we ran into, newest group first, so the next person or agent does not deb
 
 Each entry has a short title, the date, and a status (Fixed, Workaround, Open, Harmless, or Avoid), then the symptom with the exact error text, the cause, and the fix.
 
+## Decky Loader needs a restart, and CSS Loader changes nothing (2026-12-24, Fixed)
+
+- **Symptom.** On the host, Decky Loader v4.0.1-pre1 showed up only after `plugin_loader` was restarted. CSS Loader 2.1.3 showed its themes as enabled, and nothing changed. Both worked on the owner's Steam Deck.
+- **Cause.** Another program had port 8080, where both reach Steam: a SearXNG container, `odysseus-searxng-1`.
+  - Decky got a web page in place of Steam's answer: `/json did not return 200`. That error ends its waiting for good, in `loader_reinjector`.
+  - CSS Loader asks `127.0.0.1:8080` only, so it logged `/json/version returned 404` every 3 seconds.
+- **Fix.** Free port 8080, by stopping that container or giving it another port. The owner confirmed that both load. Neither tool can use another port.
+- **Next time.** See who has the port with `ss -ltnp | grep 8080` and `docker ps`. It has nothing to do with this repo's session: it also happened in Big Picture on the desktop.
+
 ## The login screen does not come back after a session fails (2026-12-24, Fixed)
 
 - **Symptom.** The Steam session showed why it could not start, and pressing a key seemed to do nothing. The message stayed on the screen.
