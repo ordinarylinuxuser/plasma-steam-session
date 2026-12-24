@@ -11,6 +11,9 @@
 # login outlast the service. It is kept in /run, which a restart always empties.
 
 set -u
+# pkexec passes on the caller's umask. Without this, the caller could open the
+# request to everyone, and name another person in it.
+umask 077
 ROOT=''
 if ((EUID == 0)); then
     PATH=/usr/bin
@@ -52,6 +55,8 @@ allow() {
     check_request "${PKEXEC_UID:-}" "${1:-}"
     [[ -f $LOGIN && $(readlink -- "$LINK") == /run/steam-session/login.conf ]] ||
         die "the login manager is not ready for a switch. Restart the computer once."
+    # A new file, so that nothing holds an older one open.
+    rm -f -- "${REQUEST:?}"
     printf '%s %s\n' "$PKEXEC_UID" "$1" >"$REQUEST" || die "cannot write $REQUEST"
     # This returns once the service has allowed the login.
     systemctl restart steam-session-login.service || die "the login could not be allowed"

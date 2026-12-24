@@ -72,6 +72,7 @@ The code review's ledger, `log/review/`, is on the owner's computer only: it lis
 | [session/user-stories.md](session/user-stories.md) | The session area's stories. |
 | [session/user-flows.md](session/user-flows.md) | The session area's flows. |
 | [session/architecture.md](session/architecture.md) | How the session, the switch, and the installer are built, and how they are tested. |
+| [session/host-walk.md](session/host-walk.md) | How to install it on the host, and what the owner tries there. |
 | [session/data-model.md](session/data-model.md) | The settings, logs, and notes the session keeps, and for how long. |
 | [session/threat-model.md](session/threat-model.md) | What is protected, who could attack it, and where trust changes. Drafted at the first area's Step 3. |
 | [session/hot-paths.md](session/hot-paths.md) | Where the product spends its time, how large its data gets, and each hot path's budget. Drafted at the first area's Step 3. |

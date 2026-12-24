@@ -98,6 +98,11 @@ pkill_real -P "$paused"
 kill -CONT "$paused"
 wait "$paused" 2>/dev/null
 check "a caller that was paused writes no login of its own" test ! -s "$LOGIN"
+computer
+stub systemctl 'stat -c %a "$STEAM_SESSION_ROOT/run/steam-session/request" >"$HOME/mode"; exit 1'
+echo "1 plasma" >"$BOX/run/steam-session/request" && chmod 666 "$BOX/run/steam-session/request"
+(umask 0 && once allow plasma)
+check "SEC-008 only root can change who the login is for" equal "$(<"$HOME/mode")" 600
 unit=$(<"$REPO/usr/lib/systemd/system/steam-session-login.service")
 check "SES-02.2 systemd clears it however the service ends" has "$unit" "ExecStopPost=/usr/lib/steam-session/login-once clear"
 check "the caller hears back only once it is ready" has "$unit" "Type=notify"

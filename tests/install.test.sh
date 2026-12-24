@@ -218,6 +218,8 @@ faulty() { # faulty <what> <how it breaks> <what it says>
 }
 faulty "a driver that does not load" 'stub ldd "echo \"libdisplay-info.so.3 => not found\""' "missing file: libdisplay-info.so.3"
 faulty "a bad setting" 'echo WIDTH=big >>"$HOME/.config/steam-session/settings.conf"' 'WIDTH in the settings is "big"'
+faulty "codes in a setting" 'printf "SCREEN=\\033[2Jfake\\n" >>"$HOME/.config/steam-session/settings.conf"' "SCREEN in the settings is"
+check "SEC-003 and its codes do not reach the terminal" lacks "$OUT" $'\033'
 faulty "a new helper" 'echo steamos-polkit-helpers/steamos-new-thing >>"$HOME/.local/share/Steam/ubuntu12_32/steamui.so"' "/usr/bin/steamos-polkit-helpers/steamos-new-thing, and it is not there"
 faulty "a renamed switch" 'echo holo-session-select >"$HOME/.local/share/Steam/ubuntu12_32/steamui.so"' "no longer names steamos-session-select"
 bare

@@ -1,0 +1,35 @@
+# The walk on the host
+
+What only the real computer can show, for the owner to try after installing. Each line names the story it proves.
+
+## Install
+
+```bash
+git clone https://github.com/ordinarylinuxuser/steam-using-gamescope-guide.git ~/steam-session
+```
+
+```bash
+sudo ~/steam-session/installer.sh
+```
+
+Then restart the computer. `steam-session-check` should say that everything is there.
+
+**If something goes wrong.** Plasma is still on the login screen, as before. If the login screen itself does not come, press `Ctrl+Alt+F3`, log in, run `sudo ~/steam-session/uninstaller.sh`, and restart.
+
+## Try each
+
+| # | Do this | It should | Story |
+| --- | --- | --- | --- |
+| 1 | Restart, and pick Steam (Gamescope) | Ask for the password, then open Steam on DP-2 at 4K | SES-01, SES-04 |
+| 2 | Choose Switch to Desktop in Steam | Open Plasma, with no password | SES-02 |
+| 3 | Log out of Plasma the normal way | Show the login screen, and ask for the password | SES-02 |
+| 4 | Log in to Plasma, open a text editor with unsaved text, and click Return to Gaming Mode. Cancel when asked. | Stay in Plasma | SES-03 |
+| 5 | Log out the normal way | Ask for the password | SES-03 |
+| 6 | Log in to Plasma, and click Return to Gaming Mode | Open Steam, with no password | SES-03 |
+| 7 | Choose Restart in Steam's power menu | Restart, and ask for the password | SES-01 |
+| 8 | Turn on HDR and variable refresh rate in Steam's display settings, and start a game that has HDR | Show HDR. Both stay on after the next start. | SES-05 |
+| 9 | Use the performance overlay and the keyboard's volume keys in a game | Show the overlay and the volume | SES-06 |
+| 10 | Look at Steam's clock and its system update page | Show the right time, and no updates | SES-07 |
+| 11 | Put `WIDTH=9999` in `~/.config/steam-session/settings.conf`, and start the session | Say what is wrong on the screen. A key goes back to the login screen. | SES-08 |
+
+After number 11, put `WIDTH=3840` back. For anything that differs, keep the newest file in `~/.local/state/steam-session/`, and what `steam-session-check` says.

@@ -93,7 +93,7 @@ report "Graphics driver"
 read_settings
 check_screen
 report "Screen settings"
-[[ $SCREEN_CONNECTED == yes ]] || echo "NOTE   $SCREEN is not plugged in now, so the session would open on another screen."
+[[ $SCREEN_CONNECTED == yes ]] || echo "NOTE   $(plain "${SCREEN:0:40}") is not plugged in now, so the session would open on another screen."
 check_login_manager
 report "Login manager"
 check_files
