@@ -1,0 +1,3 @@
+#!/bin/bash
+# Steam calls steamos-select-branch here, as on SteamOS. It needs no root on Arch.
+exec "${0%/*}/../steamos-select-branch" "$@"

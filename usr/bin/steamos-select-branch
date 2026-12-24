@@ -1,5 +1,6 @@
 #!/bin/bash
-
-# As this is running on a standard Linux install
-# state this is not applicable
-echo "Not applicable for this OS"
+# Steam's update channel setting asks this which channels there are (-l), and which
+# one is used (-c). Arch has one, and choosing it changes nothing.
+case ${1:-} in
+    -l | -c) echo stable ;;
+esac

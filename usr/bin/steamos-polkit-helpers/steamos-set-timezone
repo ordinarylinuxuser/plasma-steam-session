@@ -1,6 +1,4 @@
 #!/bin/bash
-
-# Do nothing, assuming that the timezone will be set
-# when installing Linux or configured separately
-# from the terminal or desktop environment
-exit 0;
+# Steam may call this when a time zone is picked in it. The computer's own time zone
+# stays, by D-SES-007, and Steam shows that one.
+exit 0
