@@ -1,0 +1,13 @@
+# Settings of the Steam session. Change a value, then start the session again.
+# Updates never change this file. Lines that start with # are notes.
+
+# The screen to use, by its connector: DP-1, DP-2, HDMI-A-1, and so on.
+# With it unplugged, the session opens on another screen, at that screen's own size.
+SCREEN=DP-2
+
+# The size of the picture, in pixels. The screen must have this size.
+WIDTH=3840
+HEIGHT=2160
+
+# How many times a second the screen redraws, in Hz.
+REFRESH=120
