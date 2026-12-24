@@ -1,0 +1,112 @@
+#!/bin/bash
+# Checks what the Steam session needs, such as after an Arch or Steam update. It
+# only reads, and needs no sudo. Ends with 1 when something is wrong.
+
+# shellcheck source=usr/lib/steam-session/setup.sh
+. "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 1
+STATE=$ROOT/var/lib/steam-session
+LOGIN=$ROOT/etc/plasmalogin.conf.d/zz-steam-session.conf
+STEAM=${XDG_DATA_HOME:-$HOME/.local/share}/Steam
+ALL_WELL=yes
+
+# Prints OK, or each problem found since the last report.
+report() { # report <what was checked>
+    local each
+    if ((${#PROBLEMS[@]} == 0)); then
+        printf 'OK     %s\n' "$1"
+        return
+    fi
+    for each in "${PROBLEMS[@]}"; do printf 'WRONG  %s: %s\n' "$1" "$each"; done
+    PROBLEMS=() ALL_WELL=no
+}
+
+check_login_manager() {
+    local since installed file
+    if [[ $(systemctl show -p Id --value display-manager.service) != plasmalogin.service ]]; then
+        problem "The login screen is not Plasma Login Manager, so switching without a password does not work."
+        return
+    fi
+    if [[ ! -f $LOGIN ]]; then
+        problem "Its settings file $LOGIN is missing. Run the installer again."
+    elif [[ -s $LOGIN && ! -e $ROOT/run/steam-session ]]; then
+        problem "A login without a password was left behind. Restart the computer to take it back."
+    fi
+    [[ $(systemctl show -p DropInPaths --value plasmalogin.service) == *steam-session.conf* ]] ||
+        problem "It does not take back a left-over login when it starts. Run the installer again."
+    since=$(systemctl show -p ActiveEnterTimestamp --value --timestamp=unix plasmalogin.service)
+    installed=$(cat "$STATE/first-install" 2>/dev/null)
+    [[ $since =~ ^@[0-9]+$ && $installed =~ ^[0-9]+$ ]] && ((${since#@} < installed)) &&
+        problem "Restart the computer once, so that switching works."
+    for file in "$ROOT"/etc/plasmalogin.conf "$ROOT"/etc/plasmalogin.conf.d/*; do
+        [[ $file != "$LOGIN" && -r $file ]] && grep -qE '^ *User *= *[^ ]' "$file" &&
+            problem "${file#"$ROOT"} logs someone in without a password when the computer starts."
+    done
+}
+
+check_files() {
+    local sum file count=0
+    if [[ ! -r $STATE/installed ]]; then
+        problem "The list of installed files is missing. Run the installer again."
+        return
+    fi
+    while read -r sum file; do
+        if [[ ! -r $ROOT/$file ]]; then
+            problem "/$file is missing. Run the installer again."
+        elif [[ $(sha256sum <"$ROOT/$file") != "$sum  -" ]]; then
+            problem "/$file was changed since it was installed. The installer puts it right."
+        fi
+        ((++count > 200)) && break
+    done <"$STATE/installed"
+}
+
+# The helper scripts Steam looks for, against the ones there are.
+check_steam_asks() {
+    local asked name
+    if [[ ! -d $STEAM ]]; then
+        problem "Steam has not run yet. Start it on the desktop once."
+        return
+    fi
+    asked=$(LC_ALL=C grep -rhoaE --exclude-dir={steamapps,compatibilitytools.d,appcache,logs,userdata} \
+        '(steamos|holo)-polkit-helpers/[a-z][a-z-]+|(steamos|holo)-session-select' "$STEAM" 2>/dev/null | sort -u)
+    [[ $asked == *steamos-session-select* ]] ||
+        problem "Steam no longer names steamos-session-select, so Switch to Desktop may not work. This repo needs an update."
+    for name in $asked; do
+        case ${name#*/} in
+            # For a Steam Deck's own hardware, SteamOS itself, or developers.
+            jupiter-check-support | jupiter-dock-updater | jupiter-fan-control | jupiter-get-als-gain) ;;
+            holo-realtek-firmware-toggles | *-devkit-mode | *-factory-reset-config | *-reboot-other) ;;
+            # Left out by the owner, in D-SES-005: drives. And the computer's name.
+            *-format-device | *-format-sdcard | *-trim-devices | *-set-hostname) ;;
+            *) [[ -x $ROOT/usr/bin/$name ]] ||
+                problem "Steam looks for /usr/bin/$name, and it is not there. This repo needs an update." ;;
+        esac
+    done
+}
+
+# Before the first start there is no settings file yet, and the default one counts.
+[[ -e $SETTINGS_FILE ]] || SETTINGS_FILE=$ROOT/usr/lib/steam-session/settings.default
+
+check_programs
+report "Gamescope and Steam"
+check_graphics
+report "Graphics driver"
+read_settings
+check_screen
+report "Screen settings"
+[[ $SCREEN_CONNECTED == yes ]] || echo "NOTE   $SCREEN is not plugged in now, so the session would open on another screen."
+check_login_manager
+report "Login manager"
+check_files
+report "Installed files"
+check_steam_asks
+report "What Steam looks for"
+command -v mangoapp >/dev/null ||
+    echo "NOTE   MangoHud is not installed, so there is no performance overlay. To get it: sudo pacman -S mangohud"
+
+echo
+if [[ $ALL_WELL == yes ]]; then
+    echo "Everything the Steam session needs is there."
+else
+    echo "Something needs a look, above."
+    exit 1
+fi

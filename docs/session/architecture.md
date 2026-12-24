@@ -10,6 +10,7 @@ The folders `usr/` and `etc/` hold every file as it is installed, so the repo is
 | --- | --- | --- |
 | `usr/bin/gamescope-session` | Starts the session: checks, settings, log, Gamescope, and the switch at its end | The owner |
 | `usr/lib/steam-session/setup.sh` | What the session and the check share: settings, checks, and paths | The owner |
+| `usr/lib/steam-session/files.sh` | What the installer and the uninstaller share: which files are ours, and removing them safely | Root |
 | `usr/lib/steam-session/settings.default` | The first settings file | Not run |
 | `usr/lib/steam-session/login-once` | Allows one login, and takes it away | Root |
 | `usr/bin/steamos-session-select` | Steam calls it for Switch to Desktop | The owner |
@@ -65,3 +66,13 @@ What no stand-in can show, such as HDR on the screen, the owner walks on the hos
 ## Tests
 
 `tests/*.test.sh` run each script against a throwaway folder in place of `/`, named by `STEAM_SESSION_ROOT`. They need no root. `npx wf check` runs them.
+
+## Installing
+
+1. The installer checks the packages, and stops with nothing changed when one is missing.
+2. It copies aside whatever it is about to replace.
+3. It writes the list of its files first, then each file beside its place, and moves it there whole.
+4. When a step fails, or it is interrupted, it puts everything back and ends with an error.
+
+- **Three kinds of files there before.** A file of ours is replaced. A script from the original project is kept aside, and does not come back. Anything else is backed up, and the uninstaller puts it back.
+- **Removals.** Only a path under `usr/` or `etc/` that is in the list can be removed, and an empty name stops the script.

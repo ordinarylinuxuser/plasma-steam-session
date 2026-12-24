@@ -1,5 +1,20 @@
 # Steam using Gamescope guide (aka DIY SteamOS mode)
 
+> **This is a fork, made for one setup:** Arch Linux, an AMD graphics card, Plasma, and Plasma Login Manager. For any other, use [the original](https://github.com/shahnawazshahin/steam-using-gamescope-guide). What this fork does, and why, is in [the user stories](docs/session/user-stories.md).
+
+## This fork in short
+
+| To | Run |
+| --- | --- |
+| Install or update | `sudo ./installer.sh`, then restart the computer the first time |
+| Check the setup, such as after an Arch or Steam update | `steam-session-check` |
+| Change the screen, size, or refresh rate | Edit `~/.config/steam-session/settings.conf` |
+| Read why a session did not start | The newest file in `~/.local/state/steam-session/` |
+| Remove it | `sudo ./uninstaller.sh`, with `--purge` to remove your settings and logs too |
+
+* Pick `Steam (Gamescope)` on the login screen. Your password is asked for each time the computer starts.
+* **Switch to Desktop** in Steam opens Plasma, and **Return to Gaming Mode** on the desktop goes back. Neither asks for a password.
+
 A guide for setting up your favourite Linux distribution to launch Steam into SteamOS mode from the display manager (login screen) using Gamescope.
 
 For a detailed guide on how this works, please refer to the [guide](https://github.com/shahnawazshahin/steam-using-gamescope-guide/blob/main/docs/GUIDE.md).
@@ -143,109 +158,11 @@ Install the manguhud and lib32-mangohud packages from the terminal
 
 Download this repository and unpack the archive into a folder. It includes this README.md file, a set of helper scripts to launch Steam client into SteamOS mode, and an `installer.sh` script and `uninstaller.sh` script to install and uninstall the helper scripts respectively.
 
-##### Simple option
-
-The simple option is to open a terminal within the unpacked folder (or repository) and run the `installer.sh` script.
+Open a terminal in the unpacked folder and run the installer. It says which packages are missing, and installs none itself.
 
   ```bash
-  ./installer.sh
+  sudo ./installer.sh
   ```
-##### Manual option
-
-Alternatively, manually set the correct permissions and copy each helper script with the following set of commands. File permissions have been assigned to these helper scripts but feel free to cross-check.
-
-* Create a `steamos-polkit-helpers` folder under `/usr/bin`:
-
-  ```bash
-  mkdir /usr/bin/steamos-polkit-helpers
-  ```
-
-* `gamescope-session`:
-
-  ```bash
-  chmod 755 ./usr/bin/gamescope-session
-  ```
-
-  ```bash
-  cp ./usr/bin/gamescope-session /usr/bin/gamescope-session
-  ```
-
-* `jupiter-biosupdate`:
-
-  ```bash
-  chmod 755 ./usr/bin/jupiter-biosupdate
-  ```
-
-  ```bash
-  chmod 755 ./usr/bin/steamos-polkit-helpers/jupiter-biosupdate
-  ```
-
-  ```bash
-  cp ./usr/bin/jupiter-biosupdate /usr/bin/jupiter-biosupdate
-  ```
-
-  ```bash
-  cp ./usr/bin/steamos-polkit-helpers/jupiter-biosupdate /usr/bin/steamos-polkit-helpers/jupiter-biosupdate
-  ```
-
-* `steamos-select-branch`:
-
-  ```bash
-  chmod 755 ./usr/bin/steamos-select-branch
-  ```
-
-  ```bash
-  cp ./usr/bin/steamos-select-branch /usr/bin/steamos-select-branch
-  ```
-
-* `steamos-session-select`:
-
-  ```bash
-  chmod 755 ./usr/bin/steamos-session-select
-  ```
-
-  ```bash
-  cp ./usr/bin/steamos-session-select /usr/bin/steamos-session-select
-  ```
-
-* `steamos-update`:
-
-  ```bash
-  chmod 755 ./usr/bin/steamos-update
-  ```
-
-  ```bash
-  chmod 755 ./usr/bin/steamos-polkit-helpers/steamos-update
-  ```
-
-  ```bash
-  cp ./usr/bin/steamos-update /usr/bin/steamos-update
-  ```
-
-  ```bash
-  cp ./usr/bin/steamos-polkit-helpers/steamos-update /usr/bin/steamos-polkit-helpers/steamos-update
-  ```
-
-* `steamos-set-timezone`:
-
-  ```bash
-  chmod 755 ./usr/bin/steamos-polkit-helpers/steamos-set-timezone
-  ```
-
-  ```bash
-  cp ./usr/bin/steamos-polkit-helpers/steamos-set-timezone /usr/bin/steamos-polkit-helpers/steamos-set-timezone
-  ```
-
-* `steam.desktop`:
-
-  ```bash
-  chmod 644 ./usr/share/wayland-sessions/steam.desktop
-  ```
-
-  ```bash
-  cp ./usr/share/wayland-sessions/steam.desktop /usr/share/wayland-sessions/steam.desktop
-  ```
-
 
 #### 4. Launch SteamOS mode and run through SteamOS mode set up
 
@@ -310,63 +227,6 @@ It is possible to set up automatic updates depending on the Linux distribution t
 
 The simple approach is to open a terminal within the unpacked folder (or repository) and run the `uninstaller.sh` script.
 
-Alternatively, manually remove the scripts and the `steamos-polkit-helpers` folder:
-
-* `gamescope-session`:
-
-  ```bash
-  rm /usr/bin/gamescope-session
-  ```
-
-* `jupiter-biosupdate`:
-
-  ```bash
-  rm /usr/bin/jupiter-biosupdate
-  ```
-
-  ```bash
-  rm /usr/bin/steamos-polkit-helpers/jupiter-biosupdate
-  ```
-
-* `steamos-select-branch`:
-
-  ```bash
-  rm /usr/bin/steamos-select-branch
-  ```
-
-* `steamos-session-select`:
-
-  ```bash
-  rm /usr/bin/steamos-session-select
-  ```
-
-* `steamos-update`:
-
-  ```bash
-  rm /usr/bin/steamos-update
-  ```
-
-  ```bash
-  rm /usr/bin/steamos-polkit-helpers/steamos-update
-  ```
-
-* `steamos-set-timezone`:
-
-  ```bash
-  rm /usr/bin/steamos-polkit-helpers/steamos-set-timezone
-  ```
-
-* `steam.desktop`:
-
-  ```bash
-  rm /usr/share/wayland-sessions/steam.desktop
-  ```
-* `steamos-polkit-helpers`:
-
-  ```bash
-  rm -rf /usr/bin/steamos-polkit-helpers
-  ```
-
 After that, remove the `mangohud` and `gamescope` packages:
 
 * For Arch-based distributions:
@@ -391,22 +251,4 @@ After that, remove the `mangohud` and `gamescope` packages:
 
 ### I'm interested in understanding more about these script files. What do each of these script files do?
 
-Details of each helper script include:
-
-* `usr/bin/gamescope-session`: A script that launches the Steam client into SteamOS mode using Gamescope.
-
-* `usr/bin/jupiter-biosupdate`: A dummy script that informs the Steam client of no bios updates as they`re only relevant for the Steam Deck and other SteamOS-compatible devices.
-
-* `usr/bin/steamos-select-branch`: A dummy script that populates a value for Steam client updates to function but does not refer to specific SteamOS builds since updates to the operating system is managed separately.
-
-* `usr/bin/steamos-session-select`: A script that invokes the Steam client to shutdown and return to the login screen (or display manager).
-
-* `usr/bin/steamos-update`: A dummy script that informs the Steam client that updates to the underlying operating system is applied (since this is managed separately).
-
-* `usr/bin/steamos-polkit-helpers/jupiter-biosupdate`: A dummy helper script that calls the `/usr/bin/jupiter-biosupdate` script. Steam client for Linux expects this script available in the `steamos-polkit-helpers` subfolder.
-
-* `usr/bin/steamos-polkit-helpers/steamos-set-timezone`: A dummy helper script that simply exits since it is assumed the timezone on your system is already set. This is required when setting SteamOS mode for the first time. Steam client for Linux expects this script available in the `steamos-polkit-helpers` subfolder.
-
-* `usr/bin/steamos-polkit-helpers/steamos-update`: A dummy helper script that calls the `/usr/bin/steamos-update` script. Steam client for Linux expects this script available in the `steamos-polkit-helpers` subfolder.
-
-* `usr/share/wayland-sessions/steam.desktop`: A file that adds an option to the display manager (e.g., SDDM, GDM) that you can select and log into SteamOS mode. This calls the `/usr/bin/gamescope-session` script.
+Each file, and what it does, is in [the architecture](docs/session/architecture.md#layout).
