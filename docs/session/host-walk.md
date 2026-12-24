@@ -30,6 +30,8 @@ Then restart the computer. `steam-session-check` should say that everything is t
 | 8 | Turn on HDR and variable refresh rate in Steam's display settings, and start a game that has HDR | Show HDR. Both stay on after the next start. | SES-05 |
 | 9 | Use the performance overlay and the keyboard's volume keys in a game | Show the overlay and the volume | SES-06 |
 | 10 | Look at Steam's clock and its system update page | Show the right time, and no updates | SES-07 |
-| 11 | Put `WIDTH=9999` in `~/.config/steam-session/settings.conf`, and start the session | Say what is wrong on the screen. A key goes back to the login screen. | SES-08 |
+| 11 | Put `WIDTH=9999` in `~/.config/steam-session/settings.conf`, and start the session | Say what is wrong on the screen. A key, or 30 seconds, goes back to the login screen. | SES-08 |
 
-After number 11, put `WIDTH=3840` back. For anything that differs, keep the newest file in `~/.local/state/steam-session/`, and what `steam-session-check` says.
+The owner tried all of them on 2026-12-24. All worked but number 11, whose screen stayed dark. That is fixed since, and is to be tried again.
+
+After number 11, put `WIDTH=3840` back. If the screen stays dark, `Ctrl+Alt+F3` gives a text login. For anything that differs, keep the newest file in `~/.local/state/steam-session/`, and what `steam-session-check` says.

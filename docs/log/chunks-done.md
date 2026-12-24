@@ -4,3 +4,6 @@ Every finished chunk, with what it delivered, newest last. Ids name a chunk and 
 
 | Chunk | Title | Who | Stories | Area | What it builds | Likely new libraries | Status | Detail | For the client |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CH-02 | Switch without a password, once | developer | SES-01, SES-02, SES-03 | session | The one-time login, Switch to Desktop, and Return to Gaming Mode | none | Done | Built 2026-12-24, #6 and #8. Walked on the host the same day. | You can switch between Steam and Plasma with no password, and the computer still asks for it at each start. |
+| CH-03 | Picture, volume, and time | developer | SES-05, SES-06, SES-07 | session | HDR and volume keys for Steam, and answers to what it asks of SteamOS | none | Done | Built 2026-12-24, #7. Walked on the host the same day. | HDR, variable refresh rate, the overlay, and your volume keys work in Steam. |
+| CH-04 | Install, check, and remove | developer | SES-09, SES-10, SES-11 | session | The installer, the uninstaller, and the setup check | none | Done | Built 2026-12-24, #8. Installed on the host the same day. | You can install, check, and remove the session with one command each. |

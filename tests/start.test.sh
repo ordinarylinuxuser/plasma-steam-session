@@ -169,11 +169,14 @@ check "ERR-006 a crash with no error line still says what to do" has "$OUT" "sto
 computer
 export STEAM_SESSION_READING_TIME=1
 without gamescope
+# Whether text shows was tried in a small virtual machine. Here, that it is asked for.
+stub python3 'echo "$*" >"$HOME/asked-for-text"'
 SECONDS=0
 screen_text=$(env "PATH=$REAL_PATH" script -qec "env PATH='$PATH' bash '$BOX/usr/bin/gamescope-session'" /dev/null </dev/null 2>&1 | cat)
 check "SES-08.1 the reason shows on the screen" has "$screen_text" "Gamescope is not installed"
 check "SES-08.1 and tells how to go on" has "$screen_text" "Press any key"
 check "SES-08.1 with no key, it ends by itself" test "$SECONDS" -le 4
+check "SES-08.1 the screen is put in text mode first" grep -q '0x4B3A, 0' "$HOME/asked-for-text"
 check "a command to run is on a line of its own" grep -q '^    *sudo pacman -S gamescope' <<<"$screen_text"
 
 finish

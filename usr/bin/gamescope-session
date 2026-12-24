@@ -52,6 +52,19 @@ filter() {
     }' 2>/dev/null
 }
 
+# Makes the text screen show text. Plasma Login Manager leaves it in graphics mode,
+# where text stays invisible, and a crash can leave the keyboard off. The numbers are
+# the kernel's VT_SETMODE (to VT_AUTO), KDSETMODE (to KD_TEXT), and KDSKBMODE (to
+# K_UNICODE), and Steam already needs Python.
+show_text_screen() {
+    local answer
+    answer=$(python3 -c '
+import fcntl
+fcntl.ioctl(0, 0x5602, bytes(8))
+fcntl.ioctl(0, 0x4B3A, 0)
+fcntl.ioctl(0, 0x4B45, 3)' 2>&1) || log "The text screen may stay dark: ${answer##*$'\n'}"
+}
+
 # Shows the reasons on the text screen the login manager gave us, then waits.
 explain() {
     local text key
@@ -63,6 +76,7 @@ explain() {
     done
     text+=$'\n'"  The full log is in $LOG"$'\n\n'"  Press any key to go back to the login screen."$'\n'
     if [[ -t 0 ]]; then
+        show_text_screen
         # Keys pressed before the message do not count, such as Enter at the login.
         for _ in {1..50}; do read -rsn 1 -t 0.02 || break; done
         printf '\033c%s' "$text" >&0
