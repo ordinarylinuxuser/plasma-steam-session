@@ -4,6 +4,7 @@ Decisions in session that are in force, newest on top. Cite one by its ID, and f
 
 | ID | Date | Decision | Why | Status |
 | --- | --- | --- | --- | --- |
+| D-SES-012 | 2026-12-24 | The session runs its own copy of Gamescope at a higher priority, renewed after each Arch update. Arch's own Gamescope stays as it is. | Valve does it for smoothness. On Arch's own file it breaks the overlay and controllers for games that use Gamescope on the desktop. | active |
 | D-SES-011 | 2026-12-24 | A switch allows one login with no password, written only as the old session ends, and cleared once the new one starts. | The login manager reads its settings at that moment. Clearing after 60 seconds and at each start keeps the password otherwise. | active |
 | D-SES-010 | 2026-12-24 | The session is rebuilt as our own small Bash scripts, with no new package. | CachyOS's session needs packages Arch lacks and parts taken out. The ChimeraOS one has no support for Plasma Login Manager. | active |
 | D-SES-009 | 2026-12-24 | The helper scripts keep Valve's old steamos- names, plus the missing steamos-select-branch wrapper. | The Steam beta on the host looks for those names, and for one holo- name that is not for a desktop computer. | active |

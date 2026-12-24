@@ -19,6 +19,7 @@ None.
 | Chunk | Title | Who | Area | Stories | Status | Detail |
 | --- | --- | --- | --- | --- | --- | --- |
 | CH-01 | Start with my settings, or say why not | developer | session | SES-04, SES-08 | Waiting | Built, reviewed, and walked 2026-12-24, but for the message on the screen, which stayed dark. Fixed; the owner tries step 11 again. |
+| CH-06 | Gamescope at a higher priority | developer | session | SES-05 | Waiting | Built and tested 2026-12-24. The owner checks the log on the host. |
 
 ### Not started
 

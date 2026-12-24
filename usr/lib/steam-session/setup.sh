@@ -11,6 +11,9 @@ SETTINGS_FILE=$HOME/.config/steam-session/settings.conf
 # shellcheck disable=SC2034
 LOG_DIR=$HOME/.local/state/steam-session
 
+# The session's own copy of Gamescope, which may run at a higher priority.
+FAST_GAMESCOPE=$ROOT/usr/lib/steam-session/gamescope
+
 PROBLEMS=()
 SCREEN='' WIDTH='' HEIGHT='' REFRESH=''
 # "yes" once check_screen has found the chosen screen plugged in.
@@ -79,6 +82,9 @@ check_screen() {
         problem "The screen on $SCREEN has no size ${WIDTH}x$HEIGHT. Change WIDTH and HEIGHT in the settings."
     fi
 }
+
+# Whether that copy is there, and is the Gamescope that is installed now.
+has_fast_gamescope() { cmp -s -- "$FAST_GAMESCOPE" "$(command -v gamescope)"; }
 
 check_programs() {
     local name

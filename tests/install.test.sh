@@ -21,6 +21,10 @@ bare() {
     mkdir -p "$HOME/.local/share/Steam/ubuntu12_32" "$HOME/.local/share/Steam/steamapps"
     printf 'x\0steamos-session-select\0/usr/bin/steamos-polkit-helpers/steamos-update\0steamos-polkit-helpers/jupiter-fan-control\0' >"$HOME/.local/share/Steam/ubuntu12_32/steamui.so"
     echo 'steamos-polkit-helpers/steamos-from-a-game' >"$HOME/.local/share/Steam/steamapps/game"
+    # The one in PATH and the installed one are the same, as on a real computer.
+    cp "$BOX/stubs/gamescope" "$BOX/usr/bin/gamescope"
+    stub setcap :
+    stub getcap 'echo "$1 cap_sys_nice=eip"'
     # pacman -T names what is missing, and -Qo knows no owner of a file.
     stub pacman 'echo "pacman $*" >>"$HOME/called"; [[ $1 == -T ]] && exit 0; exit 1'
     stub xdg-user-dir 'echo "$HOME/Desktop"'
@@ -44,6 +48,8 @@ check "SES-10.6 it ends with the check" has "$OUT" "Everything the Steam session
 while IFS= read -r file; do
     check "SES-10.1 /$file is there" cmp "$REPO/$file" "$BOX/$file"
 done < <(cd "$REPO" && find usr etc -type f)
+check "SES-05.5 the session's own Gamescope is there" cmp "$BOX/usr/bin/gamescope" "$BOX/usr/lib/steam-session/gamescope"
+check "SES-05.5 and the check has nothing to say about it" lacks "$OUT" "normal priority"
 check "scripts can be run" test -x "$BOX/usr/lib/steam-session/login-once"
 check "the login manager is led to an empty file" test -L "$LINK" -a -f "$LOGIN" -a ! -s "$LOGIN"
 check "SES-03.1 the icon is on the desktop" test -x "$HOME/Desktop/steam-session-return.desktop"
@@ -227,6 +233,10 @@ install
 mkdir -p "$HOME/.local/state/steam-session" && echo "2026-12-24 The login screen will ask" >"$HOME/.local/state/steam-session/last-switch-failed"
 verify
 check "ERR-005 a switch that was refused is told" has "$OUT" "The last Return to Gaming Mode needed a password"
+rm "$BOX/usr/lib/steam-session/gamescope"
+verify
+check "SES-05.5 the check tells when the copy is gone" has "$OUT" "runs at normal priority"
+check "which is no error" equal "$CODE" 0
 faulty "a login manager with no link" 'rm "$LINK"' "zz-steam-session.conf is missing"
 faulty "a missing file" 'rm "$BOX/usr/bin/steamos-update"' "/usr/bin/steamos-update is missing"
 faulty "a changed file" 'echo x >>"$BOX/usr/bin/steamos-update"' "/usr/bin/steamos-update was changed"

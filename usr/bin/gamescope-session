@@ -99,9 +99,15 @@ reason_from_log() { # reason_from_log <code>
     fi
 }
 
-# Fills ARGS with Gamescope's options, from the settings and what is installed.
+# Fills GAMESCOPE with the one to run, and ARGS with its options, from the settings
+# and what is installed.
 build_args() {
-    ARGS=(-e)
+    GAMESCOPE=gamescope ARGS=(-e)
+    if has_fast_gamescope; then
+        GAMESCOPE=$FAST_GAMESCOPE
+    else
+        log "Gamescope runs at normal priority, since the session's own copy is missing or out of date. Run the installer again."
+    fi
     if command -v mangoapp >/dev/null; then
         ARGS+=(--mangoapp)
     else
@@ -122,8 +128,8 @@ run_gamescope() {
     # Gamescope keeps the resolution chosen in Steam's display settings here.
     export GAMESCOPE_MODE_SAVE_FILE="$HOME/.config/gamescope/modes.cfg"
     mkdir -p "${GAMESCOPE_MODE_SAVE_FILE%/*}"
-    log "Starting: gamescope ${ARGS[*]} -- steam -steamdeck -steamos3"
-    gamescope "${ARGS[@]}" -- steam -steamdeck -steamos3 > >(filter >>"$LOG") 2>&1
+    log "Starting: $GAMESCOPE ${ARGS[*]} -- steam -steamdeck -steamos3"
+    "$GAMESCOPE" "${ARGS[@]}" -- steam -steamdeck -steamos3 > >(filter >>"$LOG") 2>&1
     CODE=$?
     READER=$!
 }

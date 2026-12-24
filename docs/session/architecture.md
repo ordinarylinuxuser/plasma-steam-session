@@ -14,6 +14,8 @@ The folders `usr/` and `etc/` hold every file as it is installed, so the repo is
 | `usr/lib/steam-session/settings.default` | The first settings file | Not run |
 | `usr/lib/steam-session/login-once` | Allows one login, and takes it away | Root |
 | `usr/lib/systemd/system/steam-session-login.service` | Runs `login-once` for as long as the login is allowed | Root |
+| `usr/lib/steam-session/fast-gamescope` | Makes the session's own copy of Gamescope, with the permission to run at a higher priority | Root |
+| `etc/pacman.d/hooks/steam-session-gamescope.hook` | Has pacman renew that copy after each change to Gamescope | Root |
 | `usr/bin/steamos-session-select` | Steam calls it for Switch to Desktop | The owner |
 | `usr/bin/steam-session-return` | The Return to Gaming Mode icon calls it | The owner |
 | `usr/bin/steam-session-check` | Checks the setup, SES-09 | The owner |
