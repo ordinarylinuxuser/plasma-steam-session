@@ -1,0 +1,16 @@
+#!/bin/bash
+# The Return to Gaming Mode icon calls this. It leaves a note and asks Plasma to
+# log out. Plasma runs the switch, in etc/xdg/plasma-workspace/shutdown/, only
+# once the logout can no longer be cancelled.
+
+note=${XDG_RUNTIME_DIR:?}/steam-session-next
+echo steam >"$note"
+if ! busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout; then
+    rm -f "$note"
+    echo "Plasma did not answer, so there is no switch. This works only in Plasma." >&2
+    exit 1
+fi
+# Plasma's logout service leaves when the logout is done or cancelled. A note that
+# is still there then was cancelled, and must not turn a later logout into a switch.
+while busctl --user status org.kde.Shutdown >/dev/null 2>&1; do sleep 0.5; done
+rm -f "$note"

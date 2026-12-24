@@ -12,6 +12,8 @@ AT_ONCE=5
 # How long the reason stays on the screen, in seconds, unless a key is pressed.
 READING_TIME=${STEAM_SESSION_READING_TIME:-30}
 LOG=''
+# steamos-session-select leaves its note here when Steam asks for the desktop.
+NOTE=${XDG_RUNTIME_DIR:-/run/user/$UID}/steam-session-next
 
 log() { printf '%s %s\n' "$(date +%T)" "$*" >>"$LOG"; }
 
@@ -101,7 +103,26 @@ run_gamescope() {
     done
 }
 
+# Opens Plasma next, with no password this one time. Steam closes first, so that
+# it can start again on the desktop.
+switch_to_plasma() {
+    local answer
+    rm -f "$NOTE"
+    log "Switching to Plasma."
+    for _ in {1..75}; do
+        pgrep -u "$UID" -x steam >/dev/null || break
+        sleep 0.2
+    done
+    pkill -u "$UID" -x steam && log "Steam did not close by itself in 15 seconds, so it was told to."
+    if answer=$(pkexec --disable-internal-agent "$ROOT/usr/lib/steam-session/login-once" allow plasma 2>&1); then
+        log "The login screen opens Plasma without a password, once."
+    else
+        log "The login screen will ask for a password: $answer"
+    fi
+}
+
 open_log
+rm -f "$NOTE"
 make_settings
 read_settings
 check_programs
@@ -117,6 +138,11 @@ SECONDS=0
 run_gamescope
 ran=$SECONDS
 log "Ended after $ran seconds, with code $CODE."
+
+if [[ -f $NOTE && $(<"$NOTE") == plasma ]]; then
+    switch_to_plasma
+    exit 0
+fi
 
 case $CODE in
     0)
