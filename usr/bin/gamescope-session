@@ -1,9 +1,12 @@
 #!/bin/bash
 # The Steam session: checks the computer, then runs Steam full screen in Gamescope.
 # The login screen starts it. When it cannot start, it says why on the screen.
+#
+# It always ends with 0. Plasma Login Manager takes a session that ends with 1 for a
+# wrong password, and then never shows its screen again. What went wrong is in the log.
 
 # shellcheck source=usr/lib/steam-session/setup.sh
-. "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 1
+. "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 0
 
 # A session that ends sooner than this, in seconds, did not really start.
 SHORT=60
@@ -170,7 +173,7 @@ check_screen
 check_graphics
 if ((${#PROBLEMS[@]})); then
     explain "${PROBLEMS[@]}"
-    exit 1
+    exit 0
 fi
 
 build_args
@@ -188,16 +191,19 @@ case $CODE in
     0)
         if ((ran < AT_ONCE)); then
             explain "Steam closed right after it started. Start Steam on the desktop once, so it can update itself."
-            exit 1
         fi
         ;;
     # The computer is shutting down, or the login manager ended the session.
     129 | 143) ;;
     *)
         finish_log
+        # Gamescope can end with a broken pipe after Steam was closed in the normal way.
+        if ((CODE == 141)) && grep -aq 'Primary child shut down!' "$LOG"; then
+            exit 0
+        fi
         reason=$(reason_from_log "$CODE")
         log "Reason: $reason"
         ((ran < SHORT)) && explain "$reason"
         ;;
 esac
-exit "$CODE"
+exit 0

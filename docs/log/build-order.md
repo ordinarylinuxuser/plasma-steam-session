@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [session](build-order/session.md) | Done 2026-12-24 | Done 2026-12-24: none needed, Steam draws every screen | Done 2026-12-24 | In progress 2026-12-24: CH-02 to CH-04 done; CH-01 waits on step 11 of the walk |
+| [session](build-order/session.md) | Done 2026-12-24 | Done 2026-12-24: none needed, Steam draws every screen | Done 2026-12-24 | In progress 2026-12-24: CH-02 to CH-04 and CH-06 done; CH-01 waits on step 11 of the walk |
 
 ## Chunks
 
@@ -18,8 +18,7 @@ None.
 
 | Chunk | Title | Who | Area | Stories | Status | Detail |
 | --- | --- | --- | --- | --- | --- | --- |
-| CH-01 | Start with my settings, or say why not | developer | session | SES-04, SES-08 | Waiting | Built, reviewed, and walked 2026-12-24, but for the message on the screen, which stayed dark. Fixed; the owner tries step 11 again. |
-| CH-06 | Gamescope at a higher priority | developer | session | SES-05 | Waiting | Built and tested 2026-12-24. The owner checks the log on the host. |
+| CH-01 | Start with my settings, or say why not | developer | session | SES-04, SES-08 | Waiting | Walked 2026-12-24: the message shows. A key did not bring the login screen back. Fixed; the owner tries step 11 again. |
 
 ### Not started
 

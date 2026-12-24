@@ -33,6 +33,6 @@ Then restart the computer. `steam-session-check` should say that everything is t
 | 11 | Put `WIDTH=9999` in `~/.config/steam-session/settings.conf`, and start the session | Say what is wrong on the screen. A key, or 30 seconds, goes back to the login screen. | SES-08 |
 | 12 | Start the Steam session, then look in the newest log in `~/.local/state/steam-session/` | Hold no line with `No CAP_SYS_NICE` | SES-05 |
 
-The owner tried all of them on 2026-12-24. All worked but number 11, whose screen stayed dark. That is fixed since, and is to be tried again.
+The owner tried all of them on 2026-12-24. All worked but number 11: the message shows now, but the login screen did not come back. That is fixed since, and is to be tried again.
 
 After number 11, put `WIDTH=3840` back. If the screen stays dark, `Ctrl+Alt+F3` gives a text login. For anything that differs, keep the newest file in `~/.local/state/steam-session/`, and what `steam-session-check` says.
