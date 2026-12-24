@@ -7,7 +7,7 @@ What the session protects, who could attack it, and where. A security review sta
 | Asset | Where it is | The worst outcome |
 | --- | --- | --- |
 | The password at the login screen | `/run/steam-session/login.conf` | Anyone at the computer gets into the owner's desktop |
-| Root on the host | `login-once`, `installer.sh`, `uninstaller.sh` | A program of the owner's gains full control |
+| Root on the host | `login-once`, `fast-gamescope` and its pacman hook, `installer.sh`, `uninstaller.sh` | A program of the owner's gains full control |
 | The owner's own files in `/usr` and `/etc` | The host | Lost, with no backup |
 | Steam login details | The session's log | Someone who reads a shared log gets into the account |
 

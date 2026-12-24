@@ -82,6 +82,13 @@ check "SES-11.3 --purge removes the settings" test ! -e "$HOME/.config/steam-ses
 check "SES-11.3 --purge removes the logs" test ! -e "$HOME/.local/state/steam-session"
 check "SES-11.3 and nothing else of mine" test -d "$HOME/.local/share/Steam"
 
+bare
+before=$(picture)
+install
+echo half >"$BOX/usr/lib/steam-session/gamescope.steam-session-new"
+remove
+check "ERR-008 a copy that a power cut left goes too" equal "$(picture)" "$before"
+
 # --- The scripts from before ----------------------------------------------
 bare
 mkdir -p "$BOX/usr/bin/steamos-polkit-helpers"
@@ -233,6 +240,9 @@ install
 mkdir -p "$HOME/.local/state/steam-session" && echo "2026-12-24 The login screen will ask" >"$HOME/.local/state/steam-session/last-switch-failed"
 verify
 check "ERR-005 a switch that was refused is told" has "$OUT" "The last Return to Gaming Mode needed a password"
+stub getcap 'echo'
+verify
+check "TEST-003 the check tells when the copy lacks its permission" has "$OUT" "runs at normal priority"
 rm "$BOX/usr/lib/steam-session/gamescope"
 verify
 check "SES-05.5 the check tells when the copy is gone" has "$OUT" "runs at normal priority"

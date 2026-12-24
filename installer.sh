@@ -51,7 +51,7 @@ undo() {
     trap '' INT TERM HUP
     echo "Putting back what was there." >&2
     for file in "${TOUCHED[@]}"; do
-        remove_file "$file.steam-session-new"
+        remove_file "$file.$UNFINISHED"
         if [[ -e $UNDO/files/$file || -L $UNDO/files/$file ]]; then
             cp -a --remove-destination -- "$UNDO/files/$file" "$ROOT/$file" || {
                 echo "Could not put back /$file. It is in $UNDO/files." >&2
@@ -128,8 +128,8 @@ for file in "${FILES[@]}"; do
     [[ -x $HERE/$file ]] && mode=755
     TOUCHED+=("$file")
     # Copied beside it, then moved, so that there is never half a file.
-    install -m "$mode" -- "$HERE/$file" "$ROOT/$file.steam-session-new" || fail "cannot install /$file."
-    mv -fT -- "$ROOT/$file.steam-session-new" "$ROOT/$file" || fail "cannot install /$file."
+    install -m "$mode" -- "$HERE/$file" "$ROOT/$file.$UNFINISHED" || fail "cannot install /$file."
+    mv -fT -- "$ROOT/$file.$UNFINISHED" "$ROOT/$file" || fail "cannot install /$file."
     is_unchanged "$file" || fail "/$file did not arrive whole."
 done
 
@@ -162,10 +162,10 @@ if ((${#NEW_FOLDERS[@]})); then
 fi
 
 # The session works without this copy, so a failure here is only told.
-if [[ -e $ROOT/$COPY ]]; then
-    remember "$COPY" || fail "cannot copy /$COPY."
+if [[ -e $ROOT/$FAST_GAMESCOPE ]]; then
+    remember "$FAST_GAMESCOPE" || fail "cannot copy /$FAST_GAMESCOPE."
 fi
-TOUCHED+=("$COPY")
+TOUCHED+=("$FAST_GAMESCOPE")
 "$ROOT/usr/lib/steam-session/fast-gamescope"
 
 systemctl daemon-reload || fail "systemd did not take the new files."

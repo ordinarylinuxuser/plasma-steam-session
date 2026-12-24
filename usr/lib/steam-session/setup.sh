@@ -3,6 +3,8 @@
 # Sourced, not run. Each check adds what is wrong, and what to do, to PROBLEMS.
 
 shopt -s extglob nullglob
+# shellcheck source=usr/lib/steam-session/paths.sh
+. "${BASH_SOURCE[0]%/*}/paths.sh"
 
 # A folder in place of /, for the tests only.
 ROOT=${STEAM_SESSION_ROOT:-}
@@ -10,9 +12,6 @@ SETTINGS_FILE=$HOME/.config/steam-session/settings.conf
 # Read by the scripts that source this file.
 # shellcheck disable=SC2034
 LOG_DIR=$HOME/.local/state/steam-session
-
-# The session's own copy of Gamescope, which may run at a higher priority.
-FAST_GAMESCOPE=$ROOT/usr/lib/steam-session/gamescope
 
 PROBLEMS=()
 SCREEN='' WIDTH='' HEIGHT='' REFRESH=''
@@ -83,8 +82,8 @@ check_screen() {
     fi
 }
 
-# Whether that copy is there, and is the Gamescope that is installed now.
-has_fast_gamescope() { cmp -s -- "$FAST_GAMESCOPE" "$(command -v gamescope)"; }
+# Whether that copy is there, and is the same as Arch's Gamescope now.
+has_fast_gamescope() { cmp -s -- "$ROOT/$FAST_GAMESCOPE" "$ROOT/$ARCH_GAMESCOPE"; }
 
 check_programs() {
     local name

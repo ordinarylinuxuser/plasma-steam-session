@@ -11,6 +11,7 @@ The folders `usr/` and `etc/` hold every file as it is installed, so the repo is
 | `usr/bin/gamescope-session` | Starts the session: checks, settings, log, Gamescope, and the switch at its end | The owner |
 | `usr/lib/steam-session/setup.sh` | What the session and the check share: settings, checks, and paths | The owner |
 | `usr/lib/steam-session/files.sh` | What the installer and the uninstaller share: which files are ours, and removing them safely | Root |
+| `usr/lib/steam-session/paths.sh` | The places that more than one script needs | Not run |
 | `usr/lib/steam-session/settings.default` | The first settings file | Not run |
 | `usr/lib/steam-session/login-once` | Allows one login, and takes it away | Root |
 | `usr/lib/systemd/system/steam-session-login.service` | Runs `login-once` for as long as the login is allowed | Root |

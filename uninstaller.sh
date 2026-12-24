@@ -33,7 +33,9 @@ if [[ -e $LIST && ! -s $LIST ]]; then
 elif [[ -r $LIST ]]; then
     # shellcheck disable=SC2016 # The owner's shell expands it.
     as_owner bash -c 'icon=$(xdg-user-dir DESKTOP)/${1##*/}; if cmp -s "$1" "$icon"; then rm -f -- "${icon:?}"; fi' - "$ROOT/$ICON"
-    remove_file "$COPY" || wrong "Could not remove /$COPY"
+    for file in "$FAST_GAMESCOPE" "$FAST_GAMESCOPE.$UNFINISHED"; do
+        remove_file "$file" || wrong "Could not remove /$file"
+    done
     while read -r _ file; do
         # Only places we install to, whatever the list says.
         if ! is_our_place "$file"; then
