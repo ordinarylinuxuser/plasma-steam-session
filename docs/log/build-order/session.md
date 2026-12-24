@@ -4,4 +4,6 @@ The session area's chunk notes: what a chunk row in the [build order](../build-o
 
 ## Chunk notes
 
-None yet.
+### The order
+
+The installer comes last, since it installs what the other three build. Nothing reaches the host before it, so every chunk waits on the owner's walk there.

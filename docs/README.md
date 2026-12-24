@@ -71,6 +71,8 @@ The code review's ledger, `log/review/`, is on the owner's computer only: it lis
 | [research/session-gap-check.md](research/session-gap-check.md) | What in the scripts and installer is out of date or missing, checked against Valve's and CachyOS's sessions. |
 | [session/user-stories.md](session/user-stories.md) | The session area's stories. |
 | [session/user-flows.md](session/user-flows.md) | The session area's flows. |
+| [session/architecture.md](session/architecture.md) | How the session, the switch, and the installer are built, and how they are tested. |
+| [session/data-model.md](session/data-model.md) | The settings, logs, and notes the session keeps, and for how long. |
 | [session/threat-model.md](session/threat-model.md) | What is protected, who could attack it, and where trust changes. Drafted at the first area's Step 3. |
 | [session/hot-paths.md](session/hot-paths.md) | Where the product spends its time, how large its data gets, and each hot path's budget. Drafted at the first area's Step 3. |
 
