@@ -4,6 +4,13 @@ Issues we ran into, newest group first, so the next person or agent does not deb
 
 Each entry has a short title, the date, and a status (Fixed, Workaround, Open, Harmless, or Avoid), then the symptom with the exact error text, the cause, and the fix.
 
+## The reason a session cannot start stays invisible (2026-12-24, Fixed)
+
+- **Symptom.** With a wrong setting, the Steam session showed a blank screen in place of its message. The owner restarted the computer.
+- **Cause.** Plasma Login Manager 6.8.4 puts the screen in graphics mode just before it starts a session, "to prevent flickering", in `jumpToVt` of `VirtualTerminal.cpp`. The kernel draws no text in that mode.
+- **Fix.** `gamescope-session` switches the screen back to text mode before it writes, through Python, which Steam needs already.
+- **How it was tried.** In a small virtual machine that hands over the screen as the login manager does: no pixel lit before, and the whole message after. A key and the 30 seconds both ended it there. Not yet seen again on the host.
+
 ## The Gamescope session no longer logs in (2026-12-24, Fixed)
 
 - **Symptom.** On the owner's Arch host with an RX 9070 XT, the Steam (Gamescope) session failed from the login screen. The desktop still worked. Run from a text console, `gamescope-session` showed why:
