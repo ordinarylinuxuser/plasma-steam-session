@@ -11,6 +11,10 @@ SHORT=60
 AT_ONCE=5
 # How long the reason stays on the screen, in seconds, unless a key is pressed.
 READING_TIME=${STEAM_SESSION_READING_TIME:-30}
+# The most a log holds, in bytes.
+MOST_LOG=20000000
+# How long Steam gets to close before a switch, in fifths of a second.
+CLOSING=75
 LOG=''
 # steamos-session-select leaves its note here when Steam asks for the desktop.
 NOTE=${XDG_RUNTIME_DIR:-/run/user/$UID}/steam-session-next
@@ -30,12 +34,18 @@ open_log() {
 }
 
 # Copies what Gamescope and Steam print into the log, without account numbers or
-# secrets, up to 20 MB. It goes on reading after that, so they never stall.
+# secrets, up to MOST_LOG. It goes on reading after that, so they never stall.
 filter() {
-    awk -v most=20000000 'BEGIN { IGNORECASE = 1 } {
-        gsub(/7656119[0-9]{10}/, "[account]")
-        gsub(/\[U:1:[0-9]+\]/, "[account]")
-        $0 = gensub(/(password|passwd|token|secret|cookie|authorization|account ?name)(["'\'' ]*[=: ]["'\'' ]*)[^ ,;"'\'']+/, "\\1\\2[hidden]", "g")
+    LC_ALL=C awk -v most="$MOST_LOG" 'BEGIN { IGNORECASE = 1; RS = "[\r\n]" }
+    full || !length($0) { next }
+    {
+        if (length($0) > 4000) $0 = substr($0, 1, 4000) " [cut]"
+        gsub(/7656119[0-9]{10}|\[U:1:[0-9]+\]|STEAM_[0-5]:[01]:[0-9]+/, "[account]")
+        gsub(/userdata\/[0-9]+/, "userdata/[account]")
+        # These hold several parts, so the rest of the line goes.
+        $0 = gensub(/(authorization|cookie|bearer)([^a-z].*)$/, "\\1 [hidden]", 1)
+        gsub(/ey[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/, "[hidden]")
+        $0 = gensub(/(password|passwd|token|secret|steamloginsecure|sessionid|account ?name)(["'\'' ]*[=: ]["'\'' ]*)[^ ,;"'\'']+/, "\\1\\2[hidden]", "g")
         size += length($0) + 1
         if (size <= most) { print; fflush() }
         else if (!full) { print "The log is full. The rest is left out."; fflush(); full = 1 }
@@ -63,13 +73,15 @@ explain() {
 }
 
 # The reason a failed session left in the log, in plain words.
-reason_from_log() {
+reason_from_log() { # reason_from_log <code>
+    local line
     if grep -q 'vkCreateInstance failed' "$LOG"; then
         echo "Gamescope found no working graphics driver. Update everything with: sudo pacman -Syu"
     elif grep -qE 'Failed to (create|start) (backend|session)|Failed to initialize wlserver' "$LOG"; then
         echo "Gamescope could not take over the screen. Log out of any other session first, or restart the computer."
     else
-        echo "Gamescope stopped with code $1. The last line that names an error is: $(grep -iE 'error|failed|assert' "$LOG" | tail -n 1 | cut -c 1-300)"
+        line=$(grep -aiE 'error|failed|assert' "$LOG" | tail -n 1 | cut -c 1-300)
+        plain "Gamescope stopped with code $1.${line:+ Its last error was: $line.} To find out more, run this on the desktop: steam-session-check"
     fi
 }
 
@@ -89,21 +101,24 @@ build_args() {
 }
 
 run_gamescope() {
-    local reader
     # Steam handles the keyboard's volume keys, and shows the level.
     export STEAM_ENABLE_VOLUME_HANDLER=1
     # Games can use HDR, through Gamescope's own Vulkan layer.
     export ENABLE_GAMESCOPE_WSI=1
     # Gamescope keeps the resolution chosen in Steam's display settings here.
-    export GAMESCOPE_MODE_SAVE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/gamescope/modes.cfg"
+    export GAMESCOPE_MODE_SAVE_FILE="$HOME/.config/gamescope/modes.cfg"
     mkdir -p "${GAMESCOPE_MODE_SAVE_FILE%/*}"
     log "Starting: gamescope ${ARGS[*]} -- steam -steamdeck -steamos3"
     gamescope "${ARGS[@]}" -- steam -steamdeck -steamos3 > >(filter >>"$LOG") 2>&1
     CODE=$?
-    # The last lines reach the log. A program Steam left behind can hold it open, so not for long.
-    reader=$!
+    READER=$!
+}
+
+# Lets the last lines reach the log, before it is read for a reason. A program that
+# Steam left behind can hold the log open, so this does not wait for long.
+finish_log() {
     for _ in {1..20}; do
-        kill -0 "$reader" 2>/dev/null || break
+        kill -0 "$READER" 2>/dev/null || break
         sleep 0.1
     done
 }
@@ -111,10 +126,10 @@ run_gamescope() {
 # Opens Plasma next, with no password this one time. Steam closes first, so that
 # it can start again on the desktop.
 switch_to_plasma() {
-    local answer
+    local answer n
     rm -f "$NOTE"
     log "Switching to Plasma."
-    for _ in {1..75}; do
+    for ((n = 0; n < CLOSING; n++)); do
         pgrep -u "$UID" -x steam >/dev/null || break
         sleep 0.2
     done
@@ -159,6 +174,7 @@ case $CODE in
     # The computer is shutting down, or the login manager ended the session.
     129 | 143) ;;
     *)
+        finish_log
         reason=$(reason_from_log "$CODE")
         log "Reason: $reason"
         ((ran < SHORT)) && explain "$reason"

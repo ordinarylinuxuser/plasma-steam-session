@@ -4,12 +4,20 @@
 # once the logout can no longer be cancelled.
 
 note=${XDG_RUNTIME_DIR:?}/steam-session-next
-echo steam >"$note"
-if ! busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout; then
+
+# An icon has no terminal, so the reason goes in a window.
+stop() {
     rm -f "$note"
-    echo "Plasma did not answer, so there is no switch. This works only in Plasma." >&2
+    echo "$1" >&2
+    command -v kdialog >/dev/null && kdialog --title "Return to Gaming Mode" --error "$1"
     exit 1
-fi
+}
+
+[[ -e ${STEAM_SESSION_ROOT:-}/run/steam-session/login.conf ]] ||
+    stop "The switch is not ready. Restart the computer once. If that does not help, run this in a terminal: steam-session-check"
+echo steam >"$note" || stop "The switch could not leave its note in $note."
+busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout ||
+    stop "Plasma did not answer, so there is no switch. This works only in Plasma."
 # Plasma's logout service leaves when the logout is done or cancelled. A note that
 # is still there then was cancelled, and must not turn a later logout into a switch.
 while busctl --user status org.kde.Shutdown >/dev/null 2>&1; do sleep 0.5; done

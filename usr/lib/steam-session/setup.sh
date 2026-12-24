@@ -6,17 +6,20 @@ shopt -s extglob nullglob
 
 # A folder in place of /, for the tests only.
 ROOT=${STEAM_SESSION_ROOT:-}
-SETTINGS_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/steam-session/settings.conf
+SETTINGS_FILE=$HOME/.config/steam-session/settings.conf
 # Read by the scripts that source this file.
 # shellcheck disable=SC2034
-LOG_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/steam-session
+LOG_DIR=$HOME/.local/state/steam-session
 
 PROBLEMS=()
 SCREEN='' WIDTH='' HEIGHT='' REFRESH=''
 # "yes" once check_screen has found the chosen screen plugged in.
 SCREEN_CONNECTED=no
 
-problem() { PROBLEMS+=("$1"); }
+# Text from the settings or a log can hold codes that move the cursor or hide text.
+plain() { printf '%s' "${1//[[:cntrl:]]/}"; }
+
+problem() { PROBLEMS+=("$(plain "$1")"); }
 
 # Makes the settings file from the default one, when there is none yet.
 make_settings() {
@@ -26,13 +29,12 @@ make_settings() {
 
 # Reads the settings as values. The file is never run as code.
 read_settings() {
-    local line key value count=0
-    if [[ ! -r $SETTINGS_FILE ]]; then
+    local line key value
+    if [[ ! -f $SETTINGS_FILE || ! -r $SETTINGS_FILE ]]; then
         problem "The settings file $SETTINGS_FILE cannot be read."
         return
     fi
     while IFS= read -r line || [[ -n $line ]]; do
-        ((++count > 200)) && break
         [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
         key=${line%%=*} value=${line#*=}
         key=${key//[[:space:]]/} value=${value//[[:space:]]/}
@@ -43,7 +45,7 @@ read_settings() {
             REFRESH) REFRESH=$value ;;
             *) problem "The settings file has a line the session does not know: ${line:0:60}" ;;
         esac
-    done <"$SETTINGS_FILE"
+    done < <(head -c 16384 -- "$SETTINGS_FILE")
     [[ $SCREEN =~ ^[A-Za-z]+(-[A-Za-z]+)?-[0-9]+$ ]] ||
         problem "SCREEN in the settings is \"${SCREEN:0:40}\". It should be a connector, such as DP-2."
     check_number WIDTH "$WIDTH" 640 15360

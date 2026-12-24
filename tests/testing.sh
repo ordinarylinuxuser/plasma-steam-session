@@ -11,11 +11,28 @@ trap 'rm -rf -- "$WORK"' EXIT
 REAL_PATH=$PATH
 PASSED=0 FAILED=0
 
+# What systemd does with steam-session-login.service: `restart` ends the old one,
+# clears, starts the new one, and answers once that says it is ready.
+SERVICE='if [[ $* == "restart steam-session-login.service" ]]; then
+            once=$STEAM_SESSION_ROOT/usr/lib/steam-session/login-once; box=$STEAM_SESSION_ROOT
+            unset PKEXEC_UID
+            if [[ -e $box/service ]]; then
+                old=$(<"$box/service"); touch "$box/stopped-$old"; kill "$old" 2>/dev/null
+                while kill -0 "$old" 2>/dev/null; do sleep 0.05; done
+            fi
+            bash "$once" clear; rm -f "$box/ready"
+            (
+                bash "$once" hold & echo $! >"$box/service"; wait $!
+                [[ -e $box/stopped-$! ]] || bash "$once" clear
+            ) >>"$box/service-said" 2>&1 &
+            for _ in {1..40}; do [[ -e $box/ready ]] && exit 0; sleep 0.05; done; exit 1
+        fi'
+
 # A fresh computer: the repo's files in place, an AMD card, and two screens.
 computer() {
     BOX=$(mktemp -d "$WORK/box.XXXXXX")
     export HOME=$BOX/home/ken STEAM_SESSION_ROOT=$BOX XDG_RUNTIME_DIR=$BOX/run/user/1000
-    unset XDG_CONFIG_HOME XDG_STATE_HOME
+    unset PKEXEC_UID
     export STEAM_SESSION_READING_TIME=0.2
     mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$BOX/stubs" "$BOX/usr/share/vulkan/icd.d"
     cp -R "$REPO/usr" "$BOX/"
@@ -31,11 +48,16 @@ computer() {
     stub mangoapp :
     # Root's side of a switch: pkexec names the caller, and systemd records its orders.
     stub pkexec 'echo "pkexec $*" >>"$HOME/called"; [[ $1 == --* ]] && shift; PKEXEC_UID=$(id -u) exec "$@"'
-    stub systemctl 'echo "systemctl $*" >>"$HOME/called"'
+    stub systemctl 'echo "systemctl $*" >>"$HOME/called"'"
+        $SERVICE"
+    stub systemd-notify 'echo ready >"$STEAM_SESSION_ROOT/ready"'
     stub pgrep 'exit 1'
     stub pkill 'exit 1'
-    LOGIN=$BOX/etc/plasmalogin.conf.d/zz-steam-session.conf
-    mkdir -p "${LOGIN%/*}" "$BOX/run" "$BOX/sessions" && : >"$LOGIN"
+    LOGIN=$BOX/run/steam-session/login.conf LINK=$BOX/etc/plasmalogin.conf.d/zz-steam-session.conf
+    mkdir -p "${LOGIN%/*}" "${LINK%/*}" "$BOX/sessions" && : >"$LOGIN"
+    ln -s /run/steam-session/login.conf "$LINK"
+    # The service holds a login for a moment here, not for a minute.
+    sed -i 's/^WAIT=60$/WAIT=2/' "$BOX/usr/lib/steam-session/login-once"
     session 2 "$(id -u)" user seat0
     stub loginctl 'cd "$STEAM_SESSION_ROOT/sessions" || exit 1
         if [[ $1 == list-sessions ]]; then for s in *; do echo "$s 1000 ken seat0 1 user tty1 no -"; done

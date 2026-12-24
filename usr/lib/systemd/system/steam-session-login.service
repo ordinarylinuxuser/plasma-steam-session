@@ -1,0 +1,11 @@
+[Unit]
+Description=Allow one login without a password, for a Steam session switch
+
+[Service]
+Type=notify
+NotifyAccess=all
+ExecStart=/usr/lib/steam-session/login-once hold
+# However it ends, the login screen asks for a password again.
+ExecStopPost=/usr/lib/steam-session/login-once clear
+TimeoutStartSec=10
+TimeoutStopSec=5

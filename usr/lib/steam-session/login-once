@@ -1,13 +1,19 @@
 #!/bin/bash
 # Lets the owner log in once without a password, for a switch between Steam and
-# Plasma, and takes that away again. Runs as root: `allow` through pkexec, and the
-# rest from systemd. Why it is safe is in docs/session/threat-model.md.
+# Plasma, and takes that away again. Why it is safe is in docs/session/threat-model.md.
 #
-#   login-once allow plasma|steam   just before a session ends
-#   login-once wait                 until the next session is there, or 60 seconds
-#   login-once clear                the login screen asks for a password again
+#   login-once allow plasma|steam   asked through pkexec, just before a session ends
+#   login-once hold                 steam-session-login.service: allows it, and waits
+#                                   until the next session is there, or 60 seconds
+#   login-once clear                from systemd: a password is needed again
+#
+# Only the service ever writes the login, so nothing its caller does can make the
+# login outlast the service. It is kept in /run, which a restart always empties.
 
 set -u
+# pkexec passes on the caller's umask. Without this, the caller could open the
+# request to everyone, and name another person in it.
+umask 077
 ROOT=''
 if ((EUID == 0)); then
     PATH=/usr/bin
@@ -15,64 +21,73 @@ else
     # The tests run it as a normal user, against a folder in place of /.
     ROOT=${STEAM_SESSION_ROOT:?login-once runs as root}
 fi
-LOGIN=$ROOT/etc/plasmalogin.conf.d/zz-steam-session.conf
-# Whom the login is for, and the sessions there were before it.
-STATE=$ROOT/run/steam-session
+FOLDER=$ROOT/run/steam-session
+LOGIN=$FOLDER/login.conf
+REQUEST=$FOLDER/request
+# The login manager reads this link to LOGIN. The installer makes it.
+LINK=$ROOT/etc/plasmalogin.conf.d/zz-steam-session.conf
 WAIT=60
 
 die() { echo "login-once: $*" >&2; exit 1; }
 
 clear_login() {
-    rm -rf -- "$STATE"
-    mkdir -p "${LOGIN%/*}" && : >"$LOGIN" && chmod 644 "$LOGIN"
+    mkdir -p "$FOLDER" && chmod 755 "$FOLDER" && : >"$LOGIN" && chmod 644 "$LOGIN"
+}
+
+# Sets USER_NAME and SESSION, or stops, for a user number and a word.
+check_request() { # check_request <uid> <plasma|steam>
+    case $2 in
+        plasma) SESSION=plasma.desktop ;;
+        steam) SESSION=steam.desktop ;;
+        *) die "say plasma or steam" ;;
+    esac
+    # Never root or a system account.
+    [[ $1 =~ ^[1-9][0-9]{3,4}$ ]] || die "run it through pkexec, as yourself"
+    USER_NAME=$(id -nu -- "$1") || die "there is no user $1"
+    [[ $USER_NAME =~ ^[A-Za-z_][A-Za-z0-9_.-]*$ ]] || die "the user name $USER_NAME cannot be used"
+    [[ -e $ROOT/usr/share/wayland-sessions/$SESSION ]] || die "$SESSION is not installed"
 }
 
 session_ids() { loginctl list-sessions --no-legend | awk '{print $1}'; }
 
 allow() {
-    local session uid=${PKEXEC_UID:-} user
-    case ${1:-} in
-        plasma) session=plasma.desktop ;;
-        steam) session=steam.desktop ;;
-        *) die "say plasma or steam" ;;
-    esac
-    # Only the person pkexec names, and never root or a system account.
-    [[ $uid =~ ^[1-9][0-9]{3,4}$ ]] || die "run it through pkexec, as yourself"
-    user=$(id -nu -- "$uid") || die "there is no user $uid"
-    [[ $user =~ ^[A-Za-z_][A-Za-z0-9_.-]*$ ]] || die "the user name $user cannot be used"
-    [[ -e $ROOT/usr/share/wayland-sessions/$session ]] || die "$session is not installed"
-    # The login manager only reads files that were there when it started.
-    [[ -f $LOGIN && ! -L $LOGIN ]] || die "$LOGIN is missing. Restart the computer once."
-
-    mkdir -p "$STATE" || die "cannot make $STATE"
-    { echo "$uid"; session_ids; } >"$STATE/before" || die "cannot write to $STATE"
-    # Clearing it is under way before it is allowed, so it cannot be left behind.
-    systemctl restart steam-session-disarm.service || die "the timer that clears the login did not start"
-    if ! printf '[Autologin]\nUser=%s\nSession=%s\nRelogin=true\n' "$user" "$session" >"$LOGIN"; then
-        clear_login
-        die "cannot write $LOGIN"
-    fi
+    # The person is the one pkexec names, never one passed in.
+    check_request "${PKEXEC_UID:-}" "${1:-}"
+    [[ -f $LOGIN && $(readlink -- "$LINK") == /run/steam-session/login.conf ]] ||
+        die "the login manager is not ready for a switch. Restart the computer once."
+    # A new file, so that nothing holds an older one open.
+    rm -f -- "${REQUEST:?}"
+    printf '%s %s\n' "$PKEXEC_UID" "$1" >"$REQUEST" || die "cannot write $REQUEST"
+    # This returns once the service has allowed the login.
+    systemctl restart steam-session-login.service || die "the login could not be allowed"
 }
 
-# Ends once the allowed person has a new session at the computer.
-wait_for_login() {
-    local known uid id facts end=$((SECONDS + WAIT))
-    [[ -r $STATE/before ]] || return 0
-    mapfile -t known <"$STATE/before"
-    uid=${known[0]}
+# Allows the login that was asked for, and ends once that person has a new session
+# at the computer. systemd clears the login however this ends.
+hold() {
+    local uid='' word='' before id facts end=$((SECONDS + WAIT))
+    read -r uid word <"$REQUEST"
+    rm -f -- "${REQUEST:?}"
+    check_request "$uid" "$word"
+    before=" $(session_ids | tr '\n' ' ')"
+    printf '[Autologin]\nUser=%s\nSession=%s\nRelogin=true\n' "$USER_NAME" "$SESSION" >"$LOGIN" ||
+        die "cannot write $LOGIN"
+    systemd-notify --ready || die "systemd did not answer"
     while ((SECONDS < end)); do
         for id in $(session_ids); do
-            [[ " ${known[*]:1} " == *" $id "* ]] && continue
+            [[ $before == *" $id "* ]] && continue
             facts=" $(loginctl show-session "$id" -p User -p Class -p Seat 2>/dev/null | tr '\n' ' ')"
-            [[ $facts == *" User=$uid "* && $facts == *" Class=user "* && $facts == *" Seat=seat0 "* ]] && return 0
+            [[ $facts == *" User=$uid "* && $facts == *" Class=user "* && $facts == *" Seat=seat0 "* ]] && return
         done
         sleep 0.5
     done
 }
 
+# pkexec may only ask for a login. The rest is systemd's.
+[[ -z ${PKEXEC_UID:-} || ${1:-} == allow ]] || die "say allow"
 case ${1:-} in
     allow) allow "${2:-}" ;;
-    wait) wait_for_login ;;
+    hold) hold ;;
     clear) clear_login ;;
-    *) die "say allow, wait, or clear" ;;
+    *) die "say allow, hold, or clear" ;;
 esac
