@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [session](build-order/session.md) | Done | Done: none needed, Steam draws every screen | Not started: next | Not started |
+| [session](build-order/session.md) | Done 2026-12-24 | Done 2026-12-24: none needed, Steam draws every screen | Done 2026-12-24 | Not started: next CH-01, then CH-02 to CH-04 |
 
 ## Chunks
 
@@ -20,5 +20,10 @@ None.
 
 ### Not started
 
-None.
+| Chunk | Title | Who | Area | Stories | Status |
+| --- | --- | --- | --- | --- | --- |
+| CH-01 | Start with my settings, or say why not | developer | session | SES-04, SES-08 | Not started |
+| CH-02 | Switch without a password, once | developer | session | SES-01, SES-02, SES-03 | Not started |
+| CH-03 | Picture, volume, and time | developer | session | SES-05, SES-06, SES-07 | Not started |
+| CH-04 | Install, check, and remove | developer | session | SES-09, SES-10, SES-11 | Not started |
 

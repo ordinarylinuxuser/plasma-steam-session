@@ -1,0 +1,67 @@
+# Session architecture
+
+How the Steam session is built, for whoever changes it. It follows D-SES-010: small Bash scripts of our own, and no new package.
+
+## Layout
+
+The folders `usr/` and `etc/` hold every file as it is installed, so the repo is the list of what goes on the host.
+
+| File | What it does | Runs as |
+| --- | --- | --- |
+| `usr/bin/gamescope-session` | Starts the session: checks, settings, log, Gamescope, and the switch at its end | The owner |
+| `usr/lib/steam-session/setup.sh` | What the session and the check share: settings, checks, and paths | The owner |
+| `usr/lib/steam-session/settings.default` | The first settings file | Not run |
+| `usr/lib/steam-session/login-once` | Allows one login, and takes it away | Root |
+| `usr/bin/steamos-session-select` | Steam calls it for Switch to Desktop | The owner |
+| `usr/bin/steam-session-return` | The Return to Gaming Mode icon calls it | The owner |
+| `usr/bin/steam-session-check` | Checks the setup, SES-09 | The owner |
+| `usr/bin/steamos-*`, `usr/bin/jupiter-biosupdate` | What Steam asks of SteamOS, answered for Arch | The owner |
+| `installer.sh`, `uninstaller.sh` | Put the files in place, and take them away | Root |
+
+## Starting
+
+1. The login screen runs `gamescope-session`, from `steam.desktop`.
+2. It opens a log, reads the settings, and runs the checks in `setup.sh`.
+3. When a check fails, it writes the reason to the text screen the login manager gave it, waits, and ends.
+4. Otherwise it runs Gamescope, with Steam inside, and the output goes to the log.
+
+- **Graphics check.** It reads the Vulkan driver's file and asks `ldd` which of its libraries are missing. That needs no extra package, and names the file.
+- **Screen check.** The kernel lists each screen and its sizes under `/sys/class/drm`. With the chosen one unplugged, the fixed size is dropped, and Gamescope picks another screen.
+
+## Switching
+
+Plasma Login Manager reads its settings again each time a session ends. A switch uses that moment, by D-SES-011.
+
+```mermaid
+sequenceDiagram
+  participant steam as Steam
+  participant session as gamescope-session
+  participant helper as login-once, root
+  participant login as Login manager
+  steam->>session: leaves a note, and closes
+  session->>helper: allow one login to Plasma
+  helper->>helper: starts the timer that clears it
+  session->>login: ends
+  login->>login: reads the settings, opens Plasma
+  helper->>login: clears the settings
+```
+
+- **To the desktop.** Steam calls `steamos-session-select`, which leaves a note and closes Steam. The session finds the note after Gamescope has ended.
+- **To Steam.** The icon leaves a note and asks Plasma to log out. Plasma runs our script in `etc/xdg/plasma-workspace/shutdown/` only once nothing can cancel the logout any more. A cancelled logout removes the note.
+- **Clearing.** `steam-session-disarm.service` clears the login as soon as the new session is there, or after 60 seconds. The login manager's own start clears it too, so a power cut does not leave it.
+- **An empty file must exist.** The login manager lists its settings files once, at its start. So the first install needs a restart of the computer.
+
+## Outside things
+
+| Needs | Used for | Stand-in for the tests |
+| --- | --- | --- |
+| Gamescope, Steam, and MangoHud | The session | Small scripts that record how they were called |
+| Plasma Login Manager | Switching | A folder in place of `/etc`, and its code, read for 6.8.4 |
+| Plasma's logout | The way back | A script in place of `busctl` |
+| `/sys/class/drm` and the Vulkan files | The checks | A folder laid out the same |
+
+What no stand-in can show, such as HDR on the screen, the owner walks on the host.
+
+## Tests
+
+`tests/*.test.sh` run each script against a throwaway folder in place of `/`, named by `STEAM_SESSION_ROOT`. They need no root. `npx wf check` runs them.
