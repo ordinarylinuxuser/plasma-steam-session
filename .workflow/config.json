@@ -1,0 +1,94 @@
+{
+  "$schema": "./config.schema.json",
+  "project": "Steam using Gamescope guide (aka DIY SteamOS mode)",
+  "team": "solo",
+  "people": [
+    {
+      "name": "ordinarylinuxuser",
+      "email": "147805304+ordinarylinuxuser@users.noreply.github.com",
+      "handle": "ordinarylinuxuser",
+      "roles": [
+        "owner",
+        "designer",
+        "developer",
+        "reviewer"
+      ]
+    }
+  ],
+  "scopes": [
+    "session",
+    "installer",
+    "docs",
+    "workflow"
+  ],
+  "areas": [
+    {
+      "id": "session",
+      "prefix": "SES",
+      "docs": "docs/session"
+    }
+  ],
+  "review": {
+    "threatModel": "docs/session/threat-model.md",
+    "hotPaths": "docs/session/hot-paths.md",
+    "scans": {
+      "every": [
+        {
+          "name": "gitleaks",
+          "run": "gitleaks dir . --redact --no-banner --report-format json --report-path $SCAN/gitleaks.json"
+        },
+        {
+          "name": "shellcheck",
+          "run": "git ls-files -z '*.sh' 'usr/bin/**' | xargs -0 shellcheck -f gcc > $SCAN/shellcheck.txt"
+        }
+      ],
+      "deps": [
+        {
+          "name": "osv",
+          "run": "osv-scanner scan source --format json --output $SCAN/osv.json ."
+        }
+      ]
+    }
+  },
+  "stories": {
+    "files": [
+      "docs/session/user-stories.md"
+    ]
+  },
+  "tracks": {
+    "check": "npx --no wf check",
+    "fullCheck": "npx --no wf check --all"
+  },
+  "check": {
+    "steps": [
+      {
+        "name": "docs",
+        "command": "npx --no wf doc:check"
+      },
+      {
+        "name": "shellcheck",
+        "command": "git ls-files -z '*.sh' 'usr/bin/**' | xargs -0 shellcheck"
+      }
+    ]
+  },
+  "features": {
+    "testdata": "off",
+    "design": "off",
+    "app": "off",
+    "e2e": "off",
+    "release": "off"
+  },
+  "ai": {
+    "tools": [
+      "claude"
+    ]
+  },
+  "github": {
+    "public": true
+  },
+  "docs": {
+    "loose": [
+      "docs/GUIDE.md"
+    ]
+  }
+}
