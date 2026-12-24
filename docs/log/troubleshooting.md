@@ -8,7 +8,7 @@ Each entry has a short title, the date, and a status (Fixed, Workaround, Open, H
 
 - **Symptom.** The Steam session showed why it could not start, and pressing a key seemed to do nothing. The message stayed on the screen.
 - **Cause.** The key worked, and the session ended with code 1. Plasma Login Manager 6.8.4 passes that code on in `HelperApp::sessionFinished`, and `Display::slotHelperFinished` reads 1 as `HELPER_AUTH_ERROR`, a wrong password. It then waits for a login screen that is not there any more.
-- **Fix.** `gamescope-session` always ends with 0. What went wrong is in its log.
+- **Fix.** `gamescope-session` always ends with 0. What went wrong is in its log. The owner saw the login screen come back on the host.
 - **Next time.** Any session script for this login manager must not end with 1. `Ctrl+Alt+F3` gives a text login when it is stuck.
 
 ## The reason a session cannot start stays invisible (2026-12-24, Fixed)
