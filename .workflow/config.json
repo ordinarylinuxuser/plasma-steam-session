@@ -39,7 +39,7 @@
         },
         {
           "name": "shellcheck",
-          "run": "git ls-files -z '*.sh' 'usr/bin/**' | xargs -0 shellcheck -f gcc > $SCAN/shellcheck.txt"
+          "run": "git grep -lzI --untracked '^#!/bin/bash' | xargs -0 shellcheck -x -f gcc > $SCAN/shellcheck.txt"
         }
       ],
       "deps": [
@@ -67,7 +67,11 @@
       },
       {
         "name": "shellcheck",
-        "command": "git ls-files -z '*.sh' 'usr/bin/**' | xargs -0 shellcheck"
+        "command": "git grep -lzI --untracked '^#!/bin/bash' | xargs -0 shellcheck -x"
+      },
+      {
+        "name": "tests",
+        "command": "for test in tests/*.test.sh; do bash \"$test\" || exit 1; done"
       }
     ]
   },

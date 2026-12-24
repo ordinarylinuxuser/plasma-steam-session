@@ -1,25 +1,136 @@
 #!/bin/bash
+# The Steam session: checks the computer, then runs Steam full screen in Gamescope.
+# The login screen starts it. When it cannot start, it says why on the screen.
 
-# Setting this variable will enable additional
-# options under settings in SteamOS mode, including the option 
-# to 'Automatically Set Resolution' option, which can be turned
-# off to set the resolution manually.
-export GAMESCOPE_MODE_SAVE_FILE="$HOME/.config/gamescope/modes.cfg"
+# shellcheck source=usr/lib/steam-session/setup.sh
+. "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 1
 
-# Assume that MangoHud is not installed
-MANGOAPP_FLAG=""
+# A session that ends sooner than this, in seconds, did not really start.
+SHORT=60
+# Steam that closes sooner than this, with no error, did not start either.
+AT_ONCE=5
+# How long the reason stays on the screen, in seconds, unless a key is pressed.
+READING_TIME=${STEAM_SESSION_READING_TIME:-30}
+LOG=''
 
-# Check that mangoapp is available. Set the flag if it exists,
-# otherwise inform to check that MangoHud is installed and
-# proceed without the flag.
-if command -v mangoapp &> /dev/null;
-then
-    MANGOAPP_FLAG="--mangoapp"
-else
-    printf "[%s] [Info] 'mangoapp' is not available on your system. Check to see that MangoHud is installed.\n" "$0"
-    printf "[%s] [Info] Continuing without the '--mangoapp' flag.\n" "$0"
+log() { printf '%s %s\n' "$(date +%T)" "$*" >>"$LOG"; }
+
+# Opens this session's log, which only the owner can read, and keeps the last five.
+open_log() {
+    local old
+    mkdir -p "$LOG_DIR" || LOG_DIR=$(mktemp -d)
+    chmod 700 "$LOG_DIR"
+    old=("$LOG_DIR"/session-*.log)
+    ((${#old[@]} > 4)) && rm -f -- "${old[@]:0:${#old[@]}-4}"
+    LOG=$LOG_DIR/session-$(date +%Y%m%d-%H%M%S)-$$.log
+    (umask 077 && : >"$LOG")
+    log "Steam session. This log is $LOG"
+}
+
+# Copies what Gamescope and Steam print into the log, without account numbers or
+# secrets, up to 20 MB. It goes on reading after that, so they never stall.
+filter() {
+    awk -v most=20000000 'BEGIN { IGNORECASE = 1 } {
+        gsub(/7656119[0-9]{10}/, "[account]")
+        gsub(/\[U:1:[0-9]+\]/, "[account]")
+        $0 = gensub(/(password|passwd|token|secret|cookie|authorization|account ?name)(["'\'' ]*[=: ]["'\'' ]*)[^ ,;"'\'']+/, "\\1\\2[hidden]", "g")
+        size += length($0) + 1
+        if (size <= most) { print; fflush() }
+        else if (!full) { print "The log is full. The rest is left out."; fflush(); full = 1 }
+    }' 2>/dev/null
+}
+
+# Shows the reasons on the text screen the login manager gave us, then waits.
+explain() {
+    local text key
+    text=$'\n  The Steam session could not start.\n'
+    for key in "$@"; do
+        # A command gets a line of its own, so it is never split.
+        text+=$'\n'"$(fold -s -w 72 <<<"${key//: sudo /:$'\n'    sudo }" | sed 's/^/  /')"$'\n'
+        log "Could not start: $key"
+    done
+    text+=$'\n'"  The full log is in $LOG"$'\n\n'"  Press any key to go back to the login screen."$'\n'
+    if [[ -t 0 ]]; then
+        # Keys pressed before the message do not count, such as Enter at the login.
+        for _ in {1..50}; do read -rsn 1 -t 0.02 || break; done
+        printf '\033c%s' "$text" >&0
+        read -rsn 1 -t "$READING_TIME"
+    else
+        printf '%s\n' "$text" >&2
+    fi
+}
+
+# The reason a failed session left in the log, in plain words.
+reason_from_log() {
+    if grep -q 'vkCreateInstance failed' "$LOG"; then
+        echo "Gamescope found no working graphics driver. Update everything with: sudo pacman -Syu"
+    elif grep -qE 'Failed to (create|start) (backend|session)|Failed to initialize wlserver' "$LOG"; then
+        echo "Gamescope could not take over the screen. Log out of any other session first, or restart the computer."
+    else
+        echo "Gamescope stopped with code $1. The last line that names an error is: $(grep -iE 'error|failed|assert' "$LOG" | tail -n 1 | cut -c 1-300)"
+    fi
+}
+
+# Fills ARGS with Gamescope's options, from the settings and what is installed.
+build_args() {
+    ARGS=(-e)
+    if command -v mangoapp >/dev/null; then
+        ARGS+=(--mangoapp)
+    else
+        log "No performance overlay, because MangoHud is not installed. Install it with: sudo pacman -S mangohud"
+    fi
+    if [[ $SCREEN_CONNECTED == yes ]]; then
+        ARGS+=(-O "$SCREEN" -W "$WIDTH" -H "$HEIGHT" -r "$REFRESH")
+    else
+        log "$SCREEN is not plugged in, so Gamescope picks another screen, at its own size."
+    fi
+}
+
+run_gamescope() {
+    local reader
+    export GAMESCOPE_MODE_SAVE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/gamescope/modes.cfg"
+    mkdir -p "${GAMESCOPE_MODE_SAVE_FILE%/*}"
+    log "Starting: gamescope ${ARGS[*]} -- steam -steamdeck -steamos3"
+    gamescope "${ARGS[@]}" -- steam -steamdeck -steamos3 > >(filter >>"$LOG") 2>&1
+    CODE=$?
+    # The last lines reach the log. A program Steam left behind can hold it open, so not for long.
+    reader=$!
+    for _ in {1..20}; do
+        kill -0 "$reader" 2>/dev/null || break
+        sleep 0.1
+    done
+}
+
+open_log
+make_settings
+read_settings
+check_programs
+check_screen
+check_graphics
+if ((${#PROBLEMS[@]})); then
+    explain "${PROBLEMS[@]}"
+    exit 1
 fi
 
-gamescope \
-    $MANGOAPP_FLAG \
-    -e -- steam -steamdeck -steamos3
+build_args
+SECONDS=0
+run_gamescope
+ran=$SECONDS
+log "Ended after $ran seconds, with code $CODE."
+
+case $CODE in
+    0)
+        if ((ran < AT_ONCE)); then
+            explain "Steam closed right after it started. Start Steam on the desktop once, so it can update itself."
+            exit 1
+        fi
+        ;;
+    # The computer is shutting down, or the login manager ended the session.
+    129 | 143) ;;
+    *)
+        reason=$(reason_from_log "$CODE")
+        log "Reason: $reason"
+        ((ran < SHORT)) && explain "$reason"
+        ;;
+esac
+exit "$CODE"
