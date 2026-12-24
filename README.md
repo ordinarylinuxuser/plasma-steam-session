@@ -250,15 +250,15 @@ Alternatively, manually set the correct permissions and copy each helper script 
 #### 4. Launch SteamOS mode and run through SteamOS mode set up
 
 * Return to the login screen (or display manager), either by logging off from the desktop environment (e.g., KDE, Gnome, Cinnamon, etc.) or restarting your computer.
-* From the login screen (or display manager), select `SteamOS mode (Gamescope)` from the session selection and then log in.
-  * For SDDM, on the login screen select `SteamOS mode (gamescope)` from the session selection (located near the bottom left corner of the screen). Use the same login and password as you would log on to the linux desktop.
-  * For GDM, on the login screen select your username and then select `SteamOS mode (gamescope)` from the session selection (located near the bottom right corner of the screen). Use the same password as you would log on to the linux desktop.
+* From the login screen (or display manager), select `Steam (Gamescope)` from the session selection and then log in.
+  * For SDDM, on the login screen select `Steam (Gamescope)` from the session selection (located near the bottom left corner of the screen). Use the same login and password as you would log on to the linux desktop.
+  * For GDM, on the login screen select your username and then select `Steam (Gamescope)` from the session selection (located near the bottom right corner of the screen). Use the same password as you would log on to the linux desktop.
 * From the SteamOS welcome screen, run through the set up process by:
   * Selecting the language of your choice.
   * Setting the timezome.
   * If not logged in, log on to your Steam account.
   * Your computer will restart after completing the setup process.
-* Log back in to `SteamOS mode (Gamescope)` and enjoy!
+* Log back in to `Steam (Gamescope)` and enjoy!
 
 ## FAQs and troubleshooting
 

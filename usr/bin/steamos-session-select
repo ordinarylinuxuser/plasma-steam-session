@@ -1,6 +1,11 @@
 #!/bin/bash
+# Steam calls this for Switch to Desktop. It leaves a note and closes Steam, and
+# gamescope-session makes the switch once Steam has closed.
 
-# Shutting down Steam will return to the terminal, 
-# desktop environment or the login screen (display manager)
-# depending on where Steam was launched.
-steam -shutdown
+case ${1:-plasma} in
+    gamescope) echo "This is the Steam session already." ;;
+    *)
+        echo plasma >"${XDG_RUNTIME_DIR:?}/steam-session-next"
+        steam -shutdown
+        ;;
+esac

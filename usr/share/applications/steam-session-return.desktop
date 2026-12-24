@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Return to Gaming Mode
+Comment=Log out of Plasma and open the Steam session
+Exec=steam-session-return
+Icon=steam
+Categories=Game;
+Keywords=steam;gamescope;gaming;
+OnlyShowIn=KDE;

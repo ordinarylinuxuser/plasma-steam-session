@@ -29,6 +29,18 @@ computer() {
     stub ldd 'echo "libc.so.6 => /usr/lib/libc.so.6"'
     stub steam 'echo "steam $*" >>"$HOME/called"'
     stub mangoapp :
+    # Root's side of a switch: pkexec names the caller, and systemd records its orders.
+    stub pkexec 'echo "pkexec $*" >>"$HOME/called"; [[ $1 == --* ]] && shift; PKEXEC_UID=$(id -u) exec "$@"'
+    stub systemctl 'echo "systemctl $*" >>"$HOME/called"'
+    stub pgrep 'exit 1'
+    stub pkill 'exit 1'
+    LOGIN=$BOX/etc/plasmalogin.conf.d/zz-steam-session.conf
+    mkdir -p "${LOGIN%/*}" "$BOX/run" "$BOX/sessions" && : >"$LOGIN"
+    session 2 "$(id -u)" user seat0
+    stub loginctl 'cd "$STEAM_SESSION_ROOT/sessions" || exit 1
+        if [[ $1 == list-sessions ]]; then for s in *; do echo "$s 1000 ken seat0 1 user tty1 no -"; done
+        else cat "$2"; fi'
+    touch "$BOX/usr/share/wayland-sessions/plasma.desktop"
     # Records its arguments, and ends at once, which these tests let pass.
     sed -i 's/^AT_ONCE=5$/AT_ONCE=0/' "$BOX/usr/bin/gamescope-session"
     stub gamescope 'echo "gamescope $*" >>"$HOME/called"; echo "GAMESCOPE_MODE_SAVE_FILE=$GAMESCOPE_MODE_SAVE_FILE" >>"$HOME/called"'
@@ -38,6 +50,10 @@ screen() { # screen <card-connector> <connected|disconnected> <sizes...>
     local folder=$BOX/sys/class/drm/$1
     mkdir -p "$folder" && echo "$2" >"$folder/status" && shift 2
     printf '%s\n' "$@" >"$folder/modes"
+}
+
+session() { # session <id> <uid> <class> <seat>: someone logged in
+    printf 'User=%s\nSeat=%s\nClass=%s\n' "$2" "$4" "$3" >"$BOX/sessions/$1"
 }
 
 stub() { # stub <name> <body>: a stand-in program

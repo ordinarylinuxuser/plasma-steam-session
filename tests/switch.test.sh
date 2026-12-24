@@ -1,0 +1,136 @@
+#!/bin/bash
+# Tests of switching between Steam and Plasma (SES-02, SES-03), and of the password
+# at the login screen that comes back after it (SES-01, SES-02).
+# shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
+# shellcheck source=tests/testing.sh
+. "$(dirname "$0")/testing.sh"
+once() { run bash "$BOX/usr/lib/steam-session/login-once" "$@"; }
+me=$(id -u) name=$(id -un)
+export PKEXEC_UID=$me
+
+# --- Steam to Plasma ------------------------------------------------------
+computer
+stub gamescope 'bash "$STEAM_SESSION_ROOT/usr/bin/steamos-session-select" plasma'
+run bash "$BOX/usr/bin/gamescope-session"
+check "SES-02.1 Switch to Desktop closes Steam" grep -q '^steam -shutdown' "$HOME/called"
+check "SES-02.1 the next login is Plasma, for me" equal "$(<"$LOGIN")" "[Autologin]
+User=$name
+Session=plasma.desktop
+Relogin=true"
+check "SES-02.2 clearing it is under way" grep -q '^systemctl restart steam-session-disarm.service' "$HOME/called"
+check "SES-02.1 the note is used up" test ! -e "$XDG_RUNTIME_DIR/steam-session-next"
+check "a switch shows no message" equal "$OUT" ""
+check "a switch is not an error" equal "$CODE" 0
+
+computer
+stub gamescope 'bash "$STEAM_SESSION_ROOT/usr/bin/steamos-session-select"; exit 139'
+run bash "$BOX/usr/bin/gamescope-session"
+check "SES-02.1 a crash while closing still switches" has "$(<"$LOGIN")" "Session=plasma.desktop"
+
+computer
+stub gamescope 'bash "$STEAM_SESSION_ROOT/usr/bin/steamos-session-select" plasma'
+stub pgrep 'n=$(cat "$HOME/n" 2>/dev/null); echo $((n + 1)) >"$HOME/n"; ((n < 3))'
+stub pkexec 'echo "after $(cat "$HOME/n") looks" >>"$HOME/called"; exit 1'
+run bash "$BOX/usr/bin/gamescope-session"
+check "SES-02.4 it waits until Steam has closed" grep -q 'after 4 looks' "$HOME/called"
+check "SES-02.3 a refused switch leaves the password on" equal "$(<"$LOGIN")" ""
+check "SES-02.3 and the log says so" has "$(newest_log)" "The login screen will ask for a password"
+
+computer
+run bash "$BOX/usr/bin/gamescope-session"
+check "SES-02.2 ending without a switch allows no login" equal "$(<"$LOGIN")" ""
+echo plasma >"$XDG_RUNTIME_DIR/steam-session-next"
+run bash "$BOX/usr/bin/gamescope-session"
+check "SES-02.2 an old note does not switch" equal "$(<"$LOGIN")" ""
+
+# --- The password comes back ----------------------------------------------
+service() { # what steam-session-disarm.service does
+    bash "$BOX/usr/lib/steam-session/login-once" wait
+    bash "$BOX/usr/lib/steam-session/login-once" clear
+}
+computer
+once allow plasma
+service & waiting=$!
+sleep 0.8
+check "SES-02.1 the login stays allowed until it is used" test -s "$LOGIN"
+session 7 0 user seat0
+session 8 "$me" user ''
+session 9 "$me" greeter seat0
+sleep 0.8
+check "another person's login, or one over the network, does not use it" test -s "$LOGIN"
+session 10 "$me" user seat0
+wait "$waiting"
+check "SES-02.2 once I am in, the password is back" test ! -s "$LOGIN"
+check "SES-02.2 and its state is gone" test ! -e "$BOX/run/steam-session"
+computer
+sed -i 's/^WAIT=60/WAIT=1/' "$BOX/usr/lib/steam-session/login-once"
+once allow plasma
+service
+check "SES-02.3 unused, it is taken back" test ! -s "$LOGIN"
+computer
+once allow plasma
+once clear
+check "SES-01.1 a start of the login manager takes it back" test ! -s "$LOGIN"
+check "SES-01.1 it does so before it starts" grep -q '^ExecStartPre=-/usr/lib/steam-session/login-once clear' "$REPO/usr/lib/systemd/system/plasmalogin.service.d/steam-session.conf"
+rm "$LOGIN"
+once clear
+check "SES-01.1 the first start makes the file" test -f "$LOGIN"
+
+# --- Who and what is allowed ----------------------------------------------
+refused() { # refused <what> <word> [caller]
+    computer
+    PKEXEC_UID=$3 once allow "$2"
+    check "$1 is refused" test "$CODE" -ne 0
+    check "$1 allows nothing" equal "$(<"$LOGIN")" ""
+}
+refused "another session" "../../../tmp/evil" "$me"
+refused "no session" "" "$me"
+refused "root" plasma 0
+refused "a system account" plasma 81
+refused "no caller" plasma ""
+refused "a made-up caller" plasma "1000 User=root"
+refused "a caller who does not exist" plasma 59999
+computer
+stub systemctl 'exit 1'
+once allow plasma
+check "SES-02.2 with no timer to clear it, it is not allowed" equal "$(<"$LOGIN")" ""
+computer
+rm "$LOGIN"
+once allow plasma
+check "before the first restart, it says to restart" has "$OUT" "Restart the computer once"
+computer
+rm "$LOGIN" && ln -s "$BOX/elsewhere" "$LOGIN" && : >"$BOX/elsewhere"
+once allow plasma
+check "it does not write through a link" test ! -s "$BOX/elsewhere"
+policy=$(<"$REPO/usr/share/polkit-1/actions/io.github.ordinarylinuxuser.steam-session.policy")
+check "only the person at the computer may switch" has "$policy" "<allow_any>no</allow_any>"
+check "and not from another session" has "$policy" "<allow_inactive>no</allow_inactive>"
+
+# --- Plasma to Steam ------------------------------------------------------
+# Plasma's logout service: `busctl call` starts it, and `status` works while it runs.
+plasma() { # plasma <what happens while it logs out>
+    stub busctl 'if [[ $2 == call ]]; then
+            echo "$*" >>"$HOME/called"; touch "$HOME/busy"
+            { sleep 0.7; '"$1"'; rm "$HOME/busy"; } >/dev/null 2>&1 &
+        else [[ -e $HOME/busy ]]; fi'
+}
+end_script='bash "$STEAM_SESSION_ROOT/etc/xdg/plasma-workspace/shutdown/steam-session-return.sh"'
+computer
+plasma "$end_script"
+run bash "$BOX/usr/bin/steam-session-return"
+check "SES-03.1 the icon asks Plasma to log out" grep -q 'org.kde.Shutdown logout' "$HOME/called"
+check "SES-03.1 the next login is Steam" has "$(<"$LOGIN")" "Session=steam.desktop"
+computer
+plasma :
+run bash "$BOX/usr/bin/steam-session-return"
+check "SES-03.3 a cancelled logout allows nothing" equal "$(<"$LOGIN")" ""
+check "SES-03.3 and leaves no note" test ! -e "$XDG_RUNTIME_DIR/steam-session-next"
+run bash "$BOX/etc/xdg/plasma-workspace/shutdown/steam-session-return.sh"
+check "SES-03.3 so a normal logout later asks for a password" equal "$(<"$LOGIN")" ""
+computer
+stub busctl 'exit 1'
+run bash "$BOX/usr/bin/steam-session-return"
+check "outside Plasma, the icon says why" has "$OUT" "works only in Plasma"
+check "SES-01.3 the README names the session as the login screen does" grep -q "$(sed -n 's/^Name=//p' "$REPO/usr/share/wayland-sessions/steam.desktop")" "$REPO/README.md"
+
+finish

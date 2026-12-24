@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="io.github.ordinarylinuxuser.steam-session.login-once">
+    <description>Switch between Steam and Plasma</description>
+    <message>Logging in once without a password needs permission</message>
+    <defaults>
+      <!-- Only the person at the computer, never over the network. -->
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/steam-session/login-once</annotate>
+  </action>
+</policyconfig>
