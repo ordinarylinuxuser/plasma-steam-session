@@ -68,6 +68,7 @@ The code review's ledger, `log/review/`, is on the owner's computer only: it lis
 | Doc | What it holds |
 | --- | --- |
 | [GUIDE.md](GUIDE.md) | The original project's guide: how the session works, and how to set it up by hand. |
+| [research/session-gap-check.md](research/session-gap-check.md) | What in the scripts and installer is out of date or missing, checked against Valve's and CachyOS's sessions. |
 | [session/user-stories.md](session/user-stories.md) | The session area's stories. |
 | [session/user-flows.md](session/user-flows.md) | The session area's flows. |
 | [session/threat-model.md](session/threat-model.md) | What is protected, who could attack it, and where trust changes. Drafted at the first area's Step 3. |

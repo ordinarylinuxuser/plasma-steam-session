@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [session](build-order/session.md) | Not started | Not started | Not started | Not started |
+| [session](build-order/session.md) | Done | Done: none needed, Steam draws every screen | Not started: next | Not started |
 
 ## Chunks
 
