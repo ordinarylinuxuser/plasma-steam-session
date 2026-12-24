@@ -64,6 +64,7 @@ Acceptance:
 - When the screen supports variable refresh rate, Steam's settings can turn it on, and the screen's rate follows the game's.
 - Both stay as I set them the next time the session starts.
 - On a screen without them, the session starts and works as normal.
+- Gamescope runs at a higher priority than the game, also after Arch updates it, and games that use Gamescope on the desktop work as before.
 
 ### SES-06. See performance and change the volume
 

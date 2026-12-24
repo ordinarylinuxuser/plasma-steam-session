@@ -161,6 +161,13 @@ if ((${#NEW_FOLDERS[@]})); then
     printf '%s\n' "${NEW_FOLDERS[@]}" >>"$STATE/folders" || fail "cannot write $STATE/folders."
 fi
 
+# The session works without this copy, so a failure here is only told.
+if [[ -e $ROOT/$COPY ]]; then
+    remember "$COPY" || fail "cannot copy /$COPY."
+fi
+TOUCHED+=("$COPY")
+"$ROOT/usr/lib/steam-session/fast-gamescope"
+
 systemctl daemon-reload || fail "systemd did not take the new files."
 "$ROOT/usr/lib/steam-session/login-once" clear || fail "cannot prepare the login manager's settings."
 

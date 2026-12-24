@@ -1,0 +1,11 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = gamescope
+
+[Action]
+Description = Renewing the Steam session's copy of Gamescope...
+When = PostTransaction
+Exec = /usr/lib/steam-session/fast-gamescope

@@ -32,5 +32,6 @@ What the session protects, who could attack it, and where. A security review sta
 - **An open session can switch.** Someone at an open Steam session can reach the desktop with Switch to Desktop. The owner chose this, in D-SES-003.
 - **A program of the owner's can ask for a switch.** It gets one login to the same person's own desktop, whose files it can already read.
 - **A minute's window.** If a switch dies after the old session ends, the login stays allowed for up to 60 seconds.
+- **Anyone can run the copy of Gamescope.** It lets a program take more than its share of the processor and the graphics card, and nothing else. Valve gives the same permission.
 - **The log hides the secrets it knows.** A login token in a form Steam has not printed before could get through. Look a log over before sharing it.
 - **The workflow plugin is pinned to a tag.** A moved tag could run other code while someone works on this repo. It never reaches the host. The owner accepted this on 2026-12-24.

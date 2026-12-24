@@ -1,0 +1,26 @@
+#!/bin/bash
+# Makes the session's own copy of Gamescope, which may run at a higher priority than
+# the game, so the picture stays smooth. Runs as root: from the installer, and from
+# pacman after each change to Gamescope.
+#
+# It is a copy because the permission would break the Steam overlay and controllers
+# for games that use Arch's own Gamescope on the desktop. When there is no copy, or
+# it is out of date, the session uses Arch's.
+
+set -u
+umask 022
+ROOT=''
+((EUID == 0)) && PATH=/usr/bin || ROOT=${STEAM_SESSION_ROOT:?fast-gamescope runs as root}
+FROM=$ROOT/usr/bin/gamescope
+COPY=$ROOT/usr/lib/steam-session/gamescope
+
+give_up() {
+    rm -f -- "${COPY:?}.new" "${COPY:?}"
+    echo "The Steam session runs Gamescope at normal priority: $1" >&2
+    exit "$2"
+}
+
+[[ -f $FROM ]] || give_up "Gamescope is not installed." 0
+install -m 755 -- "$FROM" "$COPY.new" || give_up "it could not be copied." 1
+setcap cap_sys_nice=eip "$COPY.new" || give_up "the permission could not be given." 1
+mv -fT -- "$COPY.new" "$COPY" || give_up "the copy could not be put in place." 1

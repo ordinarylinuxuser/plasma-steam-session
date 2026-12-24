@@ -19,6 +19,7 @@ This area has no database: it stores nothing but the small files below, and only
 | `/etc/plasmalogin.conf.d/zz-steam-session.conf` | A link to the next one, for the login manager | Until uninstalled |
 | `/run/steam-session/login.conf` | Empty, or the one login allowed | Empty again within 60 seconds, and at each restart |
 | `/run/steam-session/request` | Who asked for a login, and to what | Until the service has read it |
+| `/usr/lib/steam-session/gamescope` | The session's own copy of Gamescope, by D-SES-012 | Until uninstalled, renewed with each update |
 | `/var/lib/steam-session/installed` | Each file the installer added, with its checksum | Until uninstalled |
 | `/var/lib/steam-session/folders` | The folders the installer made | Until uninstalled |
 | `/var/lib/steam-session/first-install` | When it was first installed, to tell if a restart is due | Until uninstalled |
