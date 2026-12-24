@@ -1,9 +1,0 @@
-[Unit]
-Description=Take back the one login that a Steam session switch allowed
-
-[Service]
-Type=exec
-ExecStart=/usr/lib/steam-session/login-once wait
-# However the wait ends, the login screen asks for a password again.
-ExecStopPost=/usr/lib/steam-session/login-once clear
-TimeoutStopSec=5

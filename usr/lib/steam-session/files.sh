@@ -21,6 +21,12 @@ LIST=$STATE/installed
 # Read by the scripts that source this file.
 # shellcheck disable=SC2034
 ICON=usr/share/applications/steam-session-return.desktop
+# The login manager reads the one allowed login through this link. What it points to
+# is in memory, so a login never outlasts a restart.
+# shellcheck disable=SC2034
+LINK=etc/plasmalogin.conf.d/zz-steam-session.conf
+# shellcheck disable=SC2034
+LINK_TO=/run/steam-session/login.conf
 
 # Whether a line of the list is a place we install to. Nothing else is ever touched.
 is_our_place() { [[ $1 =~ ^(usr|etc)/[A-Za-z0-9/._-]+$ && $1 != *..* && $1 != */ ]]; }

@@ -31,8 +31,6 @@ if [[ -n $missing ]]; then
     echo "    sudo pacman -S ${missing//$'\n'/ }" >&2
     exit 1
 fi
-[[ -z $(pacman -T mangohud) ]] ||
-    echo "MangoHud is not installed, so there is no performance overlay. To get it: sudo pacman -S mangohud"
 
 mapfile -t FILES < <(cd "$HERE" && find usr etc -type f | sort)
 for file in "${FILES[@]}"; do
@@ -44,25 +42,40 @@ done
 UNDO=$(mktemp -d) || fail "there is no room for a temporary folder."
 trap 'fail "it was interrupted."' INT TERM HUP
 TOUCHED=() NEW_FOLDERS=()
+# "yes" once there is a whole copy of STATE to go back to, or there was none.
+STATE_COPIED=no
 
-# Puts every file back as it was before this run.
+# Puts everything back as it was before this run.
 undo() {
-    local file n
+    local file n whole=yes
     trap '' INT TERM HUP
     echo "Putting back what was there." >&2
     for file in "${TOUCHED[@]}"; do
         remove_file "$file.steam-session-new"
-        if [[ -e $UNDO/files/$file ]]; then
-            cp -a --remove-destination -- "$UNDO/files/$file" "$ROOT/$file" ||
+        if [[ -e $UNDO/files/$file || -L $UNDO/files/$file ]]; then
+            cp -a --remove-destination -- "$UNDO/files/$file" "$ROOT/$file" || {
                 echo "Could not put back /$file. It is in $UNDO/files." >&2
+                whole=no
+            }
         else
             remove_file "$file"
         fi
     done
-    rm -rf -- "${STATE:?}"
-    [[ -d $UNDO/state ]] && cp -a -- "$UNDO/state" "$STATE"
+    if [[ $STATE_COPIED == yes ]]; then
+        # Copied beside it first, so that the folder is never lost.
+        if [[ ! -d $UNDO/state ]]; then
+            rm -rf -- "${STATE:?}"
+        elif cp -a -- "$UNDO/state" "$STATE.back"; then
+            rm -rf -- "${STATE:?}"
+            mv -T -- "$STATE.back" "$STATE"
+        else
+            echo "Could not put back $STATE. It is in $UNDO/state." >&2
+            whole=no
+        fi
+    fi
     for ((n = ${#NEW_FOLDERS[@]} - 1; n >= 0; n--)); do remove_folder "${NEW_FOLDERS[n]}"; done
     systemctl daemon-reload
+    [[ $whole == yes ]] && rm -rf -- "${UNDO:?}"
 }
 
 # Makes a folder and those above it, and remembers the new ones.
@@ -79,6 +92,7 @@ remember() { mkdir -p "$UNDO/files/${1%/*}" && cp -a -- "$ROOT/$1" "$UNDO/files/
 if [[ -d $STATE ]]; then
     cp -a -- "$STATE" "$UNDO/state" || fail "cannot copy $STATE."
 fi
+STATE_COPIED=yes
 mkdir -p "$STATE/backup" "$STATE/kept" || fail "cannot write to $STATE."
 [[ -e $STATE/first-install ]] || date +%s >"$STATE/first-install"
 
@@ -105,7 +119,8 @@ old_list=$(sed 's/^[^ ]* *//' "$LIST" 2>/dev/null)
 # The list comes first, so that the uninstaller can clean up after a power cut.
 for file in "${FILES[@]}"; do
     printf '%s  %s\n' "$(checksum "$HERE/$file")" "$file"
-done >"$LIST" || fail "cannot write $LIST."
+done >"$LIST.new" || fail "cannot write $LIST."
+mv -fT -- "$LIST.new" "$LIST" || fail "cannot write $LIST."
 
 for file in "${FILES[@]}"; do
     make_folder "${file%/*}" || fail "cannot make the folder of /$file."
@@ -117,15 +132,34 @@ for file in "${FILES[@]}"; do
     mv -fT -- "$ROOT/$file.steam-session-new" "$ROOT/$file" || fail "cannot install /$file."
     is_unchanged "$file" || fail "/$file did not arrive whole."
 done
-((${#NEW_FOLDERS[@]})) && printf '%s\n' "${NEW_FOLDERS[@]}" >>"$STATE/folders"
 
 # Files an earlier version had, and this one does not.
 while IFS= read -r file; do
     is_our_place "$file" && [[ " ${FILES[*]} " != *" $file "* && -e $ROOT/$file ]] || continue
     remember "$file" || fail "cannot copy /$file."
     TOUCHED+=("$file")
+    if ! grep -q "^$(checksum "$ROOT/$file")  $file\$" "$UNDO/state/installed"; then
+        keep "$file" || fail "cannot copy /$file."
+        echo "You had changed /$file. Your copy is in $STATE/kept/$file"
+    fi
     remove_file "$file" || fail "cannot remove the old /$file."
+    # What was there before us comes back now, since the list no longer names it.
+    if [[ -e $STATE/backup/$file || -L $STATE/backup/$file ]]; then
+        mv -T -- "$STATE/backup/$file" "$ROOT/$file" || fail "cannot put back /$file."
+        echo "Put back /$file, which this version does not replace any more."
+    fi
 done <<<"$old_list"
+
+# The link to the one allowed login.
+if [[ -e $ROOT/$LINK || -L $ROOT/$LINK ]]; then
+    remember "$LINK" || fail "cannot copy /$LINK."
+fi
+TOUCHED+=("$LINK")
+make_folder "${LINK%/*}" || fail "cannot make the folder of /$LINK."
+ln -sfT -- "$LINK_TO" "$ROOT/$LINK" || fail "cannot make /$LINK."
+if ((${#NEW_FOLDERS[@]})); then
+    printf '%s\n' "${NEW_FOLDERS[@]}" >>"$STATE/folders" || fail "cannot write $STATE/folders."
+fi
 
 systemctl daemon-reload || fail "systemd did not take the new files."
 "$ROOT/usr/lib/steam-session/login-once" clear || fail "cannot prepare the login manager's settings."

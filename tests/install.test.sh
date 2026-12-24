@@ -15,6 +15,7 @@ bare() {
     : >"$BOX/usr/lib/libvulkan_radeon.so"
     : >"$BOX/usr/share/wayland-sessions/plasma.desktop"
     mv "$BOX/box-usr" "$WORK/spare.$RANDOM$RANDOM"
+    rm "$LINK" && rmdir "${LINK%/*}"
     rm "$LOGIN" && rmdir "${LOGIN%/*}"
     STATE=$BOX/var/lib/steam-session
     mkdir -p "$HOME/.local/share/Steam/ubuntu12_32" "$HOME/.local/share/Steam/steamapps"
@@ -24,6 +25,7 @@ bare() {
     stub pacman 'echo "pacman $*" >>"$HOME/called"; [[ $1 == -T ]] && exit 0; exit 1'
     stub xdg-user-dir 'echo "$HOME/Desktop"'
     stub systemctl 'echo "systemctl $*" >>"$HOME/called"
+        [[ $1 == is-active ]] && exit 3
         case "$*" in *" Id "*) echo plasmalogin.service ;; *DropInPaths*) echo /usr/lib/systemd/system/plasmalogin.service.d/steam-session.conf ;; *Timestamp*) echo "@$(($(date +%s) + 60))" ;; esac'
 }
 install() { run "$SOURCE/installer.sh"; }
@@ -43,7 +45,7 @@ while IFS= read -r file; do
     check "SES-10.1 /$file is there" cmp "$REPO/$file" "$BOX/$file"
 done < <(cd "$REPO" && find usr etc -type f)
 check "scripts can be run" test -x "$BOX/usr/lib/steam-session/login-once"
-check "the login manager's file is there, and empty" test -f "$LOGIN" -a ! -s "$LOGIN"
+check "the login manager is led to an empty file" test -L "$LINK" -a -f "$LOGIN" -a ! -s "$LOGIN"
 check "SES-03.1 the icon is on the desktop" test -x "$HOME/Desktop/steam-session-return.desktop"
 check "SES-04.2 the settings file is there" test -f "$HOME/.config/steam-session/settings.conf"
 check "SES-10.2 no package is installed" lacks "$(grep pacman "$HOME/called")" "-S"
@@ -56,11 +58,11 @@ check "SES-04.3 it leaves my settings" grep -q '^REFRESH=144' "$HOME/.config/ste
 check "nothing half copied is left" test -z "$(find "$BOX" -name '*.steam-session-new')"
 
 # --- Removing -------------------------------------------------------------
-echo '[Autologin]' >"$LOGIN"
 remove
 check "SES-11.1 it removes the session" equal "$CODE" 0
 check "SES-11.1 SES-11.6 the computer is as it was" equal "$(picture)" "$before"
-check "SES-11.4 no login without a password is left" test ! -e "$LOGIN"
+check "SES-11.4 no login without a password is left" test ! -L "$LINK" -a ! -s "$LOGIN"
+check "SES-11.4 one that is allowed right now is stopped first" grep -q "^systemctl stop steam-session-login.service" "$HOME/called"
 check "the icon is gone" test ! -e "$HOME/Desktop/steam-session-return.desktop"
 check "SES-11.3 my settings stay" test -f "$HOME/.config/steam-session/settings.conf"
 check "SES-11.3 and it says where" has "$OUT" "$HOME/.config/steam-session"
@@ -145,6 +147,31 @@ mv "$SOURCE/usr" "$BOX/elsewhere"
 install
 check "with only the script, it says what to download" has "$OUT" "Download the whole repository"
 
+broken "ERR-004 a late step fails" 'rm "$HOME/.config/steam-session/settings.conf"; chmod 500 "$HOME/.config/steam-session"'
+chmod 700 "$HOME/.config/steam-session"
+bare
+before=$(picture)
+mkdir -p "$HOME/.config/steam-session" && chmod 500 "$HOME/.config/steam-session"
+install
+chmod 700 "$HOME/.config/steam-session"
+check "ERR-004 a first install that fails late leaves nothing" equal "$(picture)" "$before"
+broken "ERR-001 its own state cannot be copied" 'stub cp "[[ \$* == *steam-session\ *undo* || \$* == *steam-session\ */state ]] && exit 1; exec /usr/bin/cp \"\$@\""'
+check "ERR-001 the list of files is still there" test -s "$STATE/installed"
+
+# A version with fewer files than the one before.
+bare
+stub pacman '[[ $1 == -T ]] && exit 0; [[ $1 == -Qo && $2 == /usr/bin/steamos-update ]]'
+echo theirs >"$BOX/usr/bin/steamos-update"
+install
+echo '# my change' >>"$BOX/usr/bin/steamos-select-branch"
+rm "$SOURCE/usr/bin/steamos-update" "$SOURCE/usr/bin/steamos-select-branch"
+install
+check "MOD-001 their file comes back when a version drops ours" equal "$(<"$BOX/usr/bin/steamos-update")" theirs
+check "MOD-001 a dropped script I changed is kept aside" grep -q 'my change' "$STATE/kept/usr/bin/steamos-select-branch"
+check "MOD-001 and removed" test ! -e "$BOX/usr/bin/steamos-select-branch"
+remove
+check "MOD-001 their file stays when we go" equal "$(<"$BOX/usr/bin/steamos-update")" theirs
+
 # A power cut in the middle: the list is there, and only some of the files.
 bare
 before=$(picture)
@@ -159,6 +186,16 @@ printf '%064d  ../precious\n%064d  usr/bin/../../precious\n%064d  \n' 0 0 0 >>"$
 remove
 check "a wrong line in the list removes nothing" test -s "$BOX/precious"
 check "and is named" has "$OUT" "Skipped a line"
+check "ERR-003 and the rest is still removed" equal "$CODE" 0
+check "ERR-003 so nothing of ours is left" test ! -e "$BOX/usr/bin/gamescope-session" -a ! -e "$STATE/installed"
+bare
+echo theirs >"$BOX/usr/bin/a"
+install
+mkdir -p "$STATE/backup/usr/bin" && echo theirs >"$STATE/backup/usr/bin/x"
+: >"$STATE/installed"
+remove
+check "ERR-002 an empty list removes nothing, and says so" has "$OUT" "is empty, so nothing was removed"
+check "ERR-002 the backups are still there" test -s "$STATE/backup/usr/bin/x"
 check "not as root and with no test folder, it asks for sudo" has "$(env -u STEAM_SESSION_ROOT "$REPO/uninstaller.sh" 2>&1)" "Run it with: sudo"
 
 # --- The check ------------------------------------------------------------
@@ -183,6 +220,12 @@ faulty "a driver that does not load" 'stub ldd "echo \"libdisplay-info.so.3 => n
 faulty "a bad setting" 'echo WIDTH=big >>"$HOME/.config/steam-session/settings.conf"' 'WIDTH in the settings is "big"'
 faulty "a new helper" 'echo steamos-polkit-helpers/steamos-new-thing >>"$HOME/.local/share/Steam/ubuntu12_32/steamui.so"' "/usr/bin/steamos-polkit-helpers/steamos-new-thing, and it is not there"
 faulty "a renamed switch" 'echo holo-session-select >"$HOME/.local/share/Steam/ubuntu12_32/steamui.so"' "no longer names steamos-session-select"
+bare
+install
+mkdir -p "$HOME/.local/state/steam-session" && echo "2026-12-24 The login screen will ask" >"$HOME/.local/state/steam-session/last-switch-failed"
+verify
+check "ERR-005 a switch that was refused is told" has "$OUT" "The last Return to Gaming Mode needed a password"
+faulty "a login manager with no link" 'rm "$LINK"' "zz-steam-session.conf is missing"
 faulty "a missing file" 'rm "$BOX/usr/bin/steamos-update"' "/usr/bin/steamos-update is missing"
 faulty "a changed file" 'echo x >>"$BOX/usr/bin/steamos-update"' "/usr/bin/steamos-update was changed"
 faulty "another login screen" 'stub systemctl "echo sddm.service"' "not Plasma Login Manager"

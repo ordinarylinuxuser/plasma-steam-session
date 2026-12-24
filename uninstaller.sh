@@ -24,17 +24,19 @@ wrong() {
 }
 
 # First, so that no login without a password is left, whatever happens after.
-systemctl stop steam-session-disarm.service 2>/dev/null
-remove_file etc/plasmalogin.conf.d/zz-steam-session.conf ||
-    wrong "Could not remove /etc/plasmalogin.conf.d/zz-steam-session.conf. Remove it by hand, or the computer may log in without a password."
+systemctl stop steam-session-login.service 2>/dev/null
+remove_file "$LINK" || wrong "Could not remove /$LINK. Remove it by hand."
 
-if [[ -r $LIST ]]; then
+if [[ -e $LIST && ! -s $LIST ]]; then
+    echo "The list of installed files, $LIST, is empty, so nothing was removed. Run the installer again, and then this." >&2
+    exit 1
+elif [[ -r $LIST ]]; then
     # shellcheck disable=SC2016 # The owner's shell expands it.
     as_owner bash -c 'icon=$(xdg-user-dir DESKTOP)/${1##*/}; if cmp -s "$1" "$icon"; then rm -f -- "${icon:?}"; fi' - "$ROOT/$ICON"
     while read -r _ file; do
         # Only places we install to, whatever the list says.
         if ! is_our_place "$file"; then
-            wrong "Skipped a line of $LIST: ${file:0:80}"
+            echo "Skipped a line of $LIST that names no place of ours: $(printf '%q' "${file:0:80}")" >&2
             continue
         fi
         if [[ -e $ROOT/$file ]] && ! is_unchanged "$file"; then
@@ -65,7 +67,6 @@ if [[ -r $LIST ]]; then
 else
     echo "The Steam session is not installed, so there is nothing to remove."
 fi
-remove_folder etc/plasmalogin.conf.d
 
 settings=$OWNER_HOME/.config/steam-session
 logs=$OWNER_HOME/.local/state/steam-session

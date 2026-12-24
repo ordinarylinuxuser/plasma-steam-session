@@ -63,6 +63,21 @@ printf 'SCREEN=DP-2\nWIDTH=3840\nHEIGHT=2160\nREFRESH=120\nCOLOUR=red\n' >"$(set
 start
 check "SES-04.5 a line it does not know is named" has "$OUT" "does not know: COLOUR=red"
 
+computer
+mkdir -p "$HOME/.config/steam-session"
+printf 'SCREEN=DP-2\nWIDTH=\033[2Jfake\nHEIGHT=2160\nREFRESH=120\n' >"$(settings)"
+start
+check "SEC-003 codes in the settings do not reach the screen" lacks "$OUT" $'\033'
+computer
+mkdir -p "$HOME/.config/steam-session" && mkfifo "$(settings)"
+run timeout 5 bash "$BOX/usr/bin/gamescope-session"
+check "SEC-004 a pipe in place of the settings does not hang the start" has "$OUT" "cannot be read"
+computer
+mkdir -p "$HOME/.config/steam-session"
+{ cat "$REPO/usr/lib/steam-session/settings.default"; head -c 3000000 /dev/zero | tr '\0' '#'; } >"$(settings)"
+start
+check "SEC-004 a huge settings file is read only at its start" has "$(<"$HOME/called")" "-O DP-2 -W 3840"
+
 # --- What is missing ------------------------------------------------------
 computer
 stub ldd 'echo "	libdisplay-info.so.3 => not found"; echo "	libc.so.6 => /usr/lib/libc.so.6"'
@@ -129,6 +144,26 @@ stub gamescope 'sleep 20 & echo done'
 SECONDS=0
 start
 check "a program left behind does not hold the session" test "$SECONDS" -lt 6
+
+computer
+stub gamescope 'printf "Authorization: Bearer abc.def-1 more-secret\nCookie: a=1; steamLoginSecure=7656%%7C%%7Cxyz\nsteamLoginSecure=lonely1\njwt eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl\nuserdata/39734273/config STEAM_0:1:19867136\nprogress 1\rprogress 2\nthe end\n"; exit 1'
+start
+log=$(newest_log)
+for secret in abc.def-1 more-secret xyz lonely1 eyJzdWIiOi 39734273 19867136; do
+    check "SEC-002 the log leaves out $secret" lacks "$log" "$secret"
+done
+check "what is no secret stays" has "$log" "the end"
+check "PERF-003 a carriage return ends a line too" grep -q '^progress 2' <<<"$log"
+computer
+sed -i 's/^MOST_LOG=20000000$/MOST_LOG=2000/' "$BOX/usr/bin/gamescope-session"
+stub gamescope 'head -c 9000 /dev/zero | tr "\0" x; echo; for n in {1..500}; do echo "line $n"; done; exit 1'
+start
+check "the log stops growing" has "$(newest_log)" "The log is full."
+check "and stays near its limit" test "$(newest_log | wc -c)" -lt 6000
+computer
+stub gamescope 'exit 3'
+start
+check "ERR-006 a crash with no error line still says what to do" has "$OUT" "stopped with code 3. To find out more, run this on the desktop: steam-session-check"
 
 # --- The message on the screen --------------------------------------------
 computer

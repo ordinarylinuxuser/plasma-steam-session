@@ -13,6 +13,7 @@ The folders `usr/` and `etc/` hold every file as it is installed, so the repo is
 | `usr/lib/steam-session/files.sh` | What the installer and the uninstaller share: which files are ours, and removing them safely | Root |
 | `usr/lib/steam-session/settings.default` | The first settings file | Not run |
 | `usr/lib/steam-session/login-once` | Allows one login, and takes it away | Root |
+| `usr/lib/systemd/system/steam-session-login.service` | Runs `login-once` for as long as the login is allowed | Root |
 | `usr/bin/steamos-session-select` | Steam calls it for Switch to Desktop | The owner |
 | `usr/bin/steam-session-return` | The Return to Gaming Mode icon calls it | The owner |
 | `usr/bin/steam-session-check` | Checks the setup, SES-09 | The owner |
@@ -38,18 +39,20 @@ sequenceDiagram
   participant steam as Steam
   participant session as gamescope-session
   participant helper as login-once, root
+  participant service as steam-session-login.service, root
   participant login as Login manager
   steam->>session: leaves a note, and closes
   session->>helper: allow one login to Plasma
-  helper->>helper: starts the timer that clears it
+  helper->>service: starts it, and waits until the login is allowed
   session->>login: ends
   login->>login: reads the settings, opens Plasma
-  helper->>login: clears the settings
+  service->>login: clears the settings
 ```
 
 - **To the desktop.** Steam calls `steamos-session-select`, which leaves a note and closes Steam. The session finds the note after Gamescope has ended.
 - **To Steam.** The icon leaves a note and asks Plasma to log out. Plasma runs our script in `etc/xdg/plasma-workspace/shutdown/` only once nothing can cancel the logout any more. A cancelled logout removes the note.
-- **Clearing.** `steam-session-disarm.service` clears the login as soon as the new session is there, or after 60 seconds. The login manager's own start clears it too, so a power cut does not leave it.
+- **One owner.** Only `steam-session-login.service` writes the login. It clears it as soon as the new session is there, after 60 seconds, or when it is killed. Whoever asked can do nothing to make it last longer.
+- **In memory.** The login manager reads a link in `/etc`, and the login itself is in `/run`. A restart or a power cut always empties it.
 - **An empty file must exist.** The login manager lists its settings files once, at its start. So the first install needs a restart of the computer.
 
 ## Outside things

@@ -5,8 +5,9 @@
 # shellcheck source=usr/lib/steam-session/setup.sh
 . "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 1
 STATE=$ROOT/var/lib/steam-session
-LOGIN=$ROOT/etc/plasmalogin.conf.d/zz-steam-session.conf
-STEAM=${XDG_DATA_HOME:-$HOME/.local/share}/Steam
+LINK=$ROOT/etc/plasmalogin.conf.d/zz-steam-session.conf
+LOGIN=$ROOT/run/steam-session/login.conf
+STEAM=$HOME/.local/share/Steam
 ALL_WELL=yes
 
 # Prints OK, or each problem found since the last report.
@@ -26,11 +27,10 @@ check_login_manager() {
         problem "The login screen is not Plasma Login Manager, so switching without a password does not work."
         return
     fi
-    if [[ ! -f $LOGIN ]]; then
-        problem "Its settings file $LOGIN is missing. Run the installer again."
-    elif [[ -s $LOGIN && ! -e $ROOT/run/steam-session ]]; then
+    [[ $(readlink -- "$LINK") == /run/steam-session/login.conf ]] ||
+        problem "Its settings file /etc/plasmalogin.conf.d/zz-steam-session.conf is missing. Run the installer again."
+    [[ -s $LOGIN ]] && ! systemctl is-active --quiet steam-session-login.service &&
         problem "A login without a password was left behind. Restart the computer to take it back."
-    fi
     [[ $(systemctl show -p DropInPaths --value plasmalogin.service) == *steam-session.conf* ]] ||
         problem "It does not take back a left-over login when it starts. Run the installer again."
     since=$(systemctl show -p ActiveEnterTimestamp --value --timestamp=unix plasmalogin.service)
@@ -38,7 +38,7 @@ check_login_manager() {
     [[ $since =~ ^@[0-9]+$ && $installed =~ ^[0-9]+$ ]] && ((${since#@} < installed)) &&
         problem "Restart the computer once, so that switching works."
     for file in "$ROOT"/etc/plasmalogin.conf "$ROOT"/etc/plasmalogin.conf.d/*; do
-        [[ $file != "$LOGIN" && -r $file ]] && grep -qE '^ *User *= *[^ ]' "$file" &&
+        [[ $file != "$LINK" && -r $file ]] && grep -qE '^ *User *= *[^ ]' "$file" &&
             problem "${file#"$ROOT"} logs someone in without a password when the computer starts."
     done
 }
@@ -100,6 +100,8 @@ check_files
 report "Installed files"
 check_steam_asks
 report "What Steam looks for"
+[[ -s $LOG_DIR/last-switch-failed ]] &&
+    echo "NOTE   The last Return to Gaming Mode needed a password: $(plain "$(head -c 400 "$LOG_DIR/last-switch-failed")")"
 command -v mangoapp >/dev/null ||
     echo "NOTE   MangoHud is not installed, so there is no performance overlay. To get it: sudo pacman -S mangohud"
 
