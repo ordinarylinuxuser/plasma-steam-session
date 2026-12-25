@@ -1,6 +1,6 @@
 # Steam using Gamescope guide (aka DIY SteamOS mode) docs
 
-Scripts that add a Steam session, run by Gamescope, to the login screen of a Linux desktop. This is our fork of [shahnawazshahin/steam-using-gamescope-guide](https://github.com/shahnawazshahin/steam-using-gamescope-guide).
+A full-screen Steam session for Arch Linux with KDE Plasma. What it does, and how to use it, is in [the README](../README.md). It began as a fork of [shahnawazshahin/steam-using-gamescope-guide](https://github.com/shahnawazshahin/steam-using-gamescope-guide).
 
 ## Status
 
@@ -69,6 +69,7 @@ The code review's ledger, `log/review/`, is on the owner's computer only: it lis
 | --- | --- |
 | [GUIDE.md](GUIDE.md) | The original project's guide: how the session works, and how to set it up by hand. |
 | [research/session-gap-check.md](research/session-gap-check.md) | What in the scripts and installer is out of date or missing, checked against Valve's and CachyOS's sessions. |
+| [research/session-features.md](research/session-features.md) | Quality-of-life features for the session, from other sessions and this host, to choose from. |
 | [session/user-stories.md](session/user-stories.md) | The session area's stories. |
 | [session/user-flows.md](session/user-flows.md) | The session area's flows. |
 | [session/architecture.md](session/architecture.md) | How the session, the switch, and the installer are built, and how they are tested. |

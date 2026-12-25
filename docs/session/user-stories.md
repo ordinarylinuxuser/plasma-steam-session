@@ -140,3 +140,40 @@ Acceptance:
 - No login without a password is left behind. Risk: high (privacy)
 - It works after an install that stopped part way, and says so when there is nothing to remove.
 - Plasma and Steam on the desktop work as before.
+
+## Keeping it working
+
+### SES-12. Know what blocks Decky
+
+As the owner, I want the check to name the program that keeps Decky Loader from reaching Steam, so that I do not search for it again.
+
+Acceptance:
+
+- With Decky Loader installed, and another program on port 8080 or 1337, `steam-session-check` names that program or container, and says to give it another port.
+- When it cannot name the program without `sudo`, it says which command does.
+- Steam and Decky on their own ports are not reported.
+- Without Decky Loader, the check says nothing about it.
+
+### SES-13. Go back after a bad update
+
+As the owner, I want to go back to the Gamescope that worked, so that a bad update does not cost me an evening.
+
+Acceptance:
+
+- After Arch updates Gamescope, the session keeps the last version that ran for more than a minute.
+- When the new one crashes within its first minute, the message offers the old one with one key. Any other key goes back to the login screen.
+- The old one then stays in use until Arch updates Gamescope again, and `steam-session-check` says so.
+- When the old one cannot start either, the message says that, and the login screen comes back.
+- Arch's own Gamescope is not changed, and the uninstaller removes the old copy too.
+
+### SES-14. Hear about it when an update breaks something
+
+As the owner, I want Plasma to tell me when an update broke the session, so that I find out before I want to play.
+
+Acceptance:
+
+- After Arch updates Gamescope, Steam, Mesa, a Vulkan package, MangoHud, or the login manager, the setup check runs by itself.
+- When something is wrong, Plasma shows a notice with the first problem, now or at the next login.
+- When all is well, nothing shows.
+- The update itself is never held up, and never fails because of the check.
+

@@ -1,6 +1,6 @@
 {
   "$schema": "./config.schema.json",
-  "project": "Steam using Gamescope guide (aka DIY SteamOS mode)",
+  "project": "Plasma Steam Session",
   "team": "solo",
   "people": [
     {
