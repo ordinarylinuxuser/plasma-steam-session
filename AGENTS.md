@@ -24,7 +24,7 @@ On this machine, decide what you can from the repo, these rules, and the chat. W
 Solo: ordinarylinuxuser holds every role (owner, designer, developer, reviewer), so every question, verdict, and yes goes to ordinarylinuxuser. Their git identity is `ordinarylinuxuser <147805304+ordinarylinuxuser@users.noreply.github.com>`. Rules name the role, and this block says who holds it.
 <!-- /wf:roles -->
 
-# Steam using Gamescope guide (aka DIY SteamOS mode)
+# Plasma Steam Session
 
 The workflow docs are in [docs/workflow](docs/workflow), and the append-only logs in [docs/log](docs/log). Every doc is indexed in [docs/README.md](docs/README.md).
 
@@ -84,10 +84,10 @@ Efficiency that leads to our outcome is how we work, in every chat and every tas
 
 ## This repo is a fork
 
-- **Push only to our fork,** `origin`, `ordinarylinuxuser/steam-using-gamescope-guide`. Never push to the original, `upstream`, `shahnawazshahin/steam-using-gamescope-guide`, and never open a pull request, an issue, or a comment there.
-- **Name the fork in every `gh` write,** as `-R ordinarylinuxuser/steam-using-gamescope-guide`. `gh` can otherwise pick the original for a fork's pull request.
+- **Push only to our fork,** `origin`, `ordinarylinuxuser/plasma-steam-session`. Never push to the original, `upstream`, `shahnawazshahin/steam-using-gamescope-guide`, and never open a pull request, an issue, or a comment there.
+- **Name the fork in every `gh` write,** as `-R ordinarylinuxuser/plasma-steam-session`. `gh` can otherwise pick the original for a fork's pull request.
 - **A fresh clone has no push block,** since git settings are not committed. Run `git remote set-url --push upstream no-push://upstream-is-read-only` once `upstream` is added.
-- **`docs/GUIDE.md` and `README.md` came from the original.** Change them only for a reason of ours, so merges from `upstream` stay easy.
+- **`docs/GUIDE.md` came from the original.** Leave it as it is. The rest is ours, so take a change from `upstream` by hand.
 
 ## The host is out of reach
 

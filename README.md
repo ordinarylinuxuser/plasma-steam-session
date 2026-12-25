@@ -1,254 +1,139 @@
-# Steam using Gamescope guide (aka DIY SteamOS mode)
+<h1 align="center">Plasma Steam Session</h1>
 
-> **This is a fork, made for one setup:** Arch Linux, an AMD graphics card, Plasma, and Plasma Login Manager. For any other, use [the original](https://github.com/shahnawazshahin/steam-using-gamescope-guide). What this fork does, and why, is in [the user stories](docs/session/user-stories.md).
+<p align="center">
+  A full-screen Steam session for a desktop PC, on the login screen next to Plasma.<br>
+  Like a Steam Deck, on your own Arch Linux.
+</p>
 
-## This fork in short
+<p align="center">
+  <img src="docs/images/hero.svg" alt="The login screen asks for a password, then opens Steam. Steam and Plasma switch back and forth without one." width="900">
+</p>
 
-| To | Run |
+<p align="center">
+  <img src="https://img.shields.io/badge/Arch_Linux-1793D1?logo=archlinux&logoColor=white" alt="Arch Linux">
+  <img src="https://img.shields.io/badge/KDE_Plasma-1D99F3?logo=kdeplasma&logoColor=white" alt="KDE Plasma">
+  <img src="https://img.shields.io/badge/Graphics-AMD-ED1C24?logo=amd&logoColor=white" alt="AMD graphics">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="MIT license"></a>
+</p>
+
+Pick **Steam (Gamescope)** when you log in, and Steam runs on its own, with no desktop behind it. HDR, variable refresh rate, the performance overlay, and your volume keys all work.
+
+## What you get
+
+- **Quick switching.** Switch to Desktop in Steam opens Plasma, and **Return to Gaming Mode** on the desktop goes back. Neither asks for a password.
+- **Still locked.** Your password is asked for each time the computer starts, and after a normal logout.
+- **Settings that stay.** Your screen, size, and refresh rate are in one file that updates never touch.
+- **A reason when it fails.** When Steam cannot start, the screen says why and what to do. The details are in a log.
+- **A smoother picture.** Gamescope runs at a higher priority than the game, and pacman keeps that in place.
+- **A clean way out.** The installer undoes itself when a step fails, and the uninstaller removes only what was installed.
+
+## What you need
+
+| Part | What |
 | --- | --- |
-| Install or update | `sudo ./installer.sh`, then restart the computer the first time |
-| Check the setup, such as after an Arch or Steam update | `steam-session-check` |
+| System | Arch Linux, with the `multilib` repository on |
+| Graphics | An AMD card |
+| Desktop | KDE Plasma, with Plasma Login Manager |
+| Packages | `gamescope`, `steam`, `vulkan-radeon`, `lib32-vulkan-radeon`, and `mangohud` for the overlay |
+
+It is made for this setup, and tested on no other. For another distribution, graphics card, or login screen, see [the original project](#credits).
+
+## Install
+
+1. Get it:
+
+   ```bash
+   git clone https://github.com/ordinarylinuxuser/plasma-steam-session.git ~/steam-session
+   ```
+
+2. Install it. This says which packages are missing, and installs none itself:
+
+   ```bash
+   sudo ~/steam-session/installer.sh
+   ```
+
+3. Restart the computer, and pick **Steam (Gamescope)** on the login screen.
+
+## Everyday use
+
+| To | Do this |
+| --- | --- |
+| Go to the desktop | Steam menu → Power → Switch to Desktop |
+| Go back to Steam | The Return to Gaming Mode icon |
 | Change the screen, size, or refresh rate | Edit `~/.config/steam-session/settings.conf` |
-| Read why a session did not start | The newest file in `~/.local/state/steam-session/` |
-| Remove it | `sudo ./uninstaller.sh`, with `--purge` to remove your settings and logs too |
+| Check that all is well, such as after an update | `steam-session-check` |
+| Update | `git -C ~/steam-session pull`, then run the installer again |
+| Remove it | `sudo ~/steam-session/uninstaller.sh`, with `--purge` to remove your settings and logs too |
 
-* Pick `Steam (Gamescope)` on the login screen. Your password is asked for each time the computer starts.
-* **Switch to Desktop** in Steam opens Plasma, and **Return to Gaming Mode** on the desktop goes back. Neither asks for a password.
+The settings file has these four, each with a note on what it does:
 
-A guide for setting up your favourite Linux distribution to launch Steam into SteamOS mode from the display manager (login screen) using Gamescope.
+```ini
+SCREEN=DP-2
+WIDTH=3840
+HEIGHT=2160
+REFRESH=120
+```
 
-For a detailed guide on how this works, please refer to the [guide](https://github.com/shahnawazshahin/steam-using-gamescope-guide/blob/main/docs/GUIDE.md).
+With that screen unplugged, the session opens on another one, at that screen's own size.
 
-## Background
+## When something is wrong
 
-SteamOS is an Arch Linux based operating system developed by Valve. It is a gaming focused operating system for Steam Deck and other devices from partners working closely with Valve. At the moment, SteamOS isn't officially supported to run on different computers.
+Start with `steam-session-check`. It changes nothing, and names what is wrong and how to fix it.
 
-There are other Linux distributions, however, that leverages the excellent work from Valve and the community to provide excellent alternatives such as [Bazzite](https://bazzite.gg/) and the [Nobara Project](https://nobaraproject.org/). They've contributed additional tools and fixes to provide a SteamOS experience for different computers, making it quick and easy to set up a gaming rig with a console-like experience.
+<details>
+<summary><b>Steam does not start, or a message shows</b></summary>
 
-Various scripts, tools, patches, and policies are included in SteamOS and other related distributions to provide an optimised experience. However, the fundamental components for SteamOS mode to work are:
+The message says what to do, and a key goes back to the login screen. The newest file in `~/.local/state/steam-session/` has the details. It leaves out the account numbers and login tokens it knows, but look it over before you share it.
+</details>
 
-* The Steam client for Linux for the frontend.
-* A microcompositor called [Gamescope](https://github.com/ValveSoftware/gamescope).
+<details>
+<summary><b>The graphics driver does not load after an update</b></summary>
 
-Both the Steam client for Linux and Gamescope are available for a variety of Linux distributions. Therefore, it is possible for *`anyone`* to launch into SteamOS mode from their Linux desktop of their choice (with a caveat - more on that later).
+This happens when Mesa is held back while the rest of Arch moves on. Take the `mesa` and `vulkan` packages out of `IgnorePkg` in `/etc/pacman.conf`, then run `sudo pacman -Syu`.
+</details>
 
-## Purpose
+<details>
+<summary><b>Decky Loader needs a restart, or CSS Loader changes nothing</b></summary>
 
-This guide will explain how to set up your Linux install to launch into SteamOS mode from the display manager (e.g., login screen). No complicated scripts or configurations are required.
+Both reach Steam on port 8080, and another program has it. Find it with `ss -ltnp | grep 8080` or `docker ps`, and give that program another port.
+</details>
 
-* To help get set up quickly and easy, continue following this `README.md` guide.
-* For details on how this all works, head over to the [wiki page](https://github.com/shahnawazshahin/steam-using-gamescope-guide/wiki/Steam-using-Gamescope-guide-%E2%80%90-Wiki-page).
+<details>
+<summary><b>Wi-Fi works in Plasma, and not in Steam</b></summary>
 
-### Why do this?
+The password of the network is saved for your desktop only. In Plasma's network settings, open the connection, and under Wi-Fi Security store the password for all users. It is then saved unencrypted, in a file only root can read.
+</details>
 
-* The freedom to use any Linux distribution that supports Gamescope and Steam client for Linux - you don't need SteamOS or similar distributions to get the SteamOS experience.
-* The freedom to use any desktop environment of your choice (e.g., [Plasma Desktop](https://kde.org/plasma-desktop/), [Gnome](https://www.gnome.org/), [Cinnamon](https://github.com/linuxmint/Cinnamon), etc).
-* A much simpler way to launch into SteamOS mode directly from the display manager (login screen) (e.g., [SDDM](https://github.com/sddm/sddm), [GDM](https://wiki.gnome.org/Projects/GDM)), without any complex scripts, PolicyKit configurations, and unnecessary updates.
-* To understand (and appreciate) the excellent work that Valve, the community, and their partners have put in to SteamOS.
+<details>
+<summary><b>The login screen does not come back</b></summary>
 
-## Before we begin
+Press `Ctrl+Alt+F3` for a text login. From there, `sudo ~/steam-session/uninstaller.sh` removes the session, and a restart brings the login screen back.
+</details>
 
-For a detailed guide on how this all works, please refer to the [wiki page](https://github.com/shahnawazshahin/steam-using-gamescope-guide/wiki/Steam-using-Gamescope-guide-%E2%80%90-Wiki-page).
+More, with causes, is in the [troubleshooting log](docs/log/troubleshooting.md).
 
-The following are assumed:
+## Is switching without a password safe?
 
-* A PC with an AMD iGPU or AMD dedicated GPU.
-* A display manager (SDDM and GDM have been tested).
-* Steam client for Linux is installed.
-* Gamescope is available on your Linux distribution of choice.
-* MangoHud is available on the Linux distribution of choice.
+A switch allows one login, to your own account, at the moment you ask for it.
 
-Please take time in going through this `README.md` guide so that you feel confident before proceeding and to avoid any issues.
+- It is taken back once you are in, or after 60 seconds.
+- It is kept in memory only, so a restart or a power cut always ends it.
+- Only someone at an open session of yours can ask for it. So lock Plasma when you leave, and know that anyone at an open Steam session can reach your desktop.
 
-### Why these requirements?
+How it works is in [the architecture](docs/session/architecture.md#switching), and what it protects against is in [the threat model](docs/session/threat-model.md).
 
-#### A PC with an AMD iGPU or AMD dedicated GPU?
+## Change it yourself
 
-[Gamescope](https://github.com/ValveSoftware/gamescope) is designed to run on Mesa + AMD with minimal effort, and hence Gamescope works very well with AMD GPUs.
+The folders `usr/` and `etc/` hold every file just as it is installed. The [architecture](docs/session/architecture.md) says what each one does, and the [user stories](docs/session/user-stories.md) say what must keep working.
 
-Whilst Intel GPUs isn't yet supported it can work but is a bit hit and miss - the experience may be suboptimal.
+```bash
+for test in tests/*.test.sh; do bash "$test"; done
+```
 
-Gamescope is known to work with NVIDIA GPUs, but unfortunately it can occasionally break when either NVIDIA drivers for Linux or Gamescope are updated.
+The tests need no root, and touch nothing outside a temporary folder.
 
-#### A display manager and desktop environment installed?
+## Credits
 
-An option will be added to the session selector in the display manager to select from and log in directly to SteamOS mode.
+This began as a fork of [steam-using-gamescope-guide](https://github.com/shahnawazshahin/steam-using-gamescope-guide) by Shahnawaz Shahin, whose [guide](docs/GUIDE.md) explains how a Steam session works from the ground up. It learned from the sessions of [SteamOS](https://github.com/1Naim/gamescope-session-steamos) and [CachyOS](https://github.com/CachyOS/gamescope-session), and stands on [Gamescope](https://github.com/ValveSoftware/gamescope) and [MangoHud](https://github.com/flightlessmango/MangoHud).
 
-#### Steam client for Linux installed?
-
-Make sure that the Steam client for Linux is installed and on your system. Refer to the documentation from the Linux distribution on how to install the Steam launcher package **and make sure to install the latest Steam client using the launcher**.
-
-> Note:
->
-> * For AMD GPUs, make sure to select and install the `lib32-vulkan-radeon` package if prompted.
->
-> * The Flatpak version of Steam hasn't been tested yet to confirm if it works.
-
-#### Availability of Gamescope?
-
-Gamescope is available in most package managers for popular distributions. Both Gamescope and the Steam client are constantly updated with new features, and having Linux distributions with rolling and semi-rolling release cycles (like Arch Linux and Fedora) helps keep up with the pace.
-
-Other distributions have most recently started catching up. For example, from Ubuntu 25.04 and onwards, Gamescope is available in the APT package manager.
-
-Refer to the [Status of Gamescope Packages](https://github.com/ValveSoftware/gamescope?tab=readme-ov-file#status-of-gamescope-packages) to see which Linux distribution and versions provides this package. 
-
-> Note:
->
-> Whilst not as straightforward, it is possible to build and install Gamescope manually if the binary package isn't available. Refer to the ['Building'](https://github.com/ValveSoftware/gamescope?tab=readme-ov-file#building) section on the [Gamescope repository on GitHub](https://github.com/ValveSoftware/gamescope).
-
-#### Availability of MangoHud?
-
-Technically this is optional, but to get the details on the performance of your system while gaming (e.g., frame counter, CPU and GPU usage, etc.) requires MangoHud installed. Refer to the [MangoHud](https://github.com/flightlessmango/MangoHud) for further information.
-
-## Quick setup guide
-
-* Install Gamescope.
-* Install MangoHud.
-* Download and install a set of scripts from this repository to help launch into SteamOS mode.
-  * These includes fixes for running SteamOS set up for first time, performing updates within the Steam client, and switch back to the desktop.
-* Launch into SteamOS mode and run through the set up process.
-
-### Instructions
-
-For these instructions, Arch Linux and Fedora will be used as examples for installing packages. It is assumed that privileged access will be required for running these instructions (e.g., using `sudo`).
-
-#### 1. Install Gamescope
-
-Install the gamescope package from the terminal.
-
-* For Arch-based distributions:
-
-  ```bash
-  pacman -Sy gamescope
-  ```
-
-* For Fedora-based distributions:
-
-  ```bash
-  dnf install gamescope
-  ```
-* For Ubuntu-based distributions:
-
-  ```bash
-  apt install gamescope
-  ```
-
-#### 2. Install MangoHud (Optional)
-
-Install the manguhud and lib32-mangohud packages from the terminal
-
-* For Arch-based distributions (requires multilib):
-
-  ```bash
-  pacman -Sy mangohud lib32-mangohud
-  ```
-
-* For Fedora-based distributions:
-
-  ```bash
-  dnf install mangohud
-  ```
-* For Ubuntu-based distributions:
-
-  ```bash
-  apt install mangohud
-  ```
-
-#### 3. Download and install the helper scripts
-
-Download this repository and unpack the archive into a folder. It includes this README.md file, a set of helper scripts to launch Steam client into SteamOS mode, and an `installer.sh` script and `uninstaller.sh` script to install and uninstall the helper scripts respectively.
-
-Open a terminal in the unpacked folder and run the installer. It says which packages are missing, and installs none itself.
-
-  ```bash
-  sudo ./installer.sh
-  ```
-
-#### 4. Launch SteamOS mode and run through SteamOS mode set up
-
-* Return to the login screen (or display manager), either by logging off from the desktop environment (e.g., KDE, Gnome, Cinnamon, etc.) or restarting your computer.
-* From the login screen (or display manager), select `Steam (Gamescope)` from the session selection and then log in.
-  * For SDDM, on the login screen select `Steam (Gamescope)` from the session selection (located near the bottom left corner of the screen). Use the same login and password as you would log on to the linux desktop.
-  * For GDM, on the login screen select your username and then select `Steam (Gamescope)` from the session selection (located near the bottom right corner of the screen). Use the same password as you would log on to the linux desktop.
-* From the SteamOS welcome screen, run through the set up process by:
-  * Selecting the language of your choice.
-  * Setting the timezome.
-  * If not logged in, log on to your Steam account.
-  * Your computer will restart after completing the setup process.
-* Log back in to `Steam (Gamescope)` and enjoy!
-
-## FAQs and troubleshooting
-
-#### Additional note for display managers running with through X11
-
-Some display managers on some distros run with with X11 by default, even if the default for the desktop environment is wayland. 
-At the moment, this script does not completely setup a wayland session to be able to launch from an X11 display manager. 
-
-The current known workaround is to set your display manager to use Wayland. Currently only tested with SDDM.
-
-Workaround for SDDM (Source: https://wiki.archlinux.org/title/SDDM#Wayland): 
-1. Create a file: /etc/sddm.conf.d/10-wayland.conf 
-2. Copy and paste the following:
-  ```bash
-  [General]
-  DisplayServer=wayland
-  GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
-
-  [Wayland]
-  CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
-  ```
-3. Reboot (Or restart SDDM)
-  
-
-### I've noticed that my computer cannot connect to the WiFi network name under SteamOS mode, but can on the desktop. How do I fix the WiFi connection issue when running in SteamOS mode?
-
-When connecting to the WiFi network using NetworkManager from the display manager or desktop, the passphrase is stored as encrypted on your system and won't be available for others to connect.
-
-With SteamOS, however, the WiFi network connection is stored so that other users can connect to the same network.
-
-One workaround is to log onto the display manager or desktop first, log out, and then log in to SteamOS mode. But this can be inconvenient and defeats the purpose of logging straight into SteamOS mode at boot.
-
-Another workaround is to set the WiFi connection for others to connect to it. This is a more practical solution (and this is how SteamOS sets a network connection). But please note note the passphrase for the WiFi connection will be stored as plain text (read-only by root). Understandably this can be a concern, so ways to mitigate this to:
-
-* Set up a guest WiFi on the network and allow SteamOS mode to connect to that.
-* Encrypt the drive on the system.
-
-### When running Steam update in SteamOS mode, does my Linux install gets updated as well?
-
-No, updates to your Linux install has to be performed separately using conventional methods.
-
-It is possible to set up automatic updates depending on the Linux distribution to help keep your system up-to-date with features and security. But keep in mind of some of the risks of performing unattended upgrades.
-
-### On Fedora Linux, notifications keeps popping up on `steamwebhelper` crashing. How do I fix this?
-
-[TODO]
-
-### I want to remove the changes made to my Linux install to launch into SteamOS mode. How do I do this?
-
-The simple approach is to open a terminal within the unpacked folder (or repository) and run the `uninstaller.sh` script.
-
-After that, remove the `mangohud` and `gamescope` packages:
-
-* For Arch-based distributions:
-
-  ```bash
-  pacman -Rs gamescope
-  ```
-  
-  ```bash
-  pacman -Rs mangohud lib32-mangohud
-  ```
-
-* For Fedora-based distributions:
-
-  ```bash
-  dnf remove gamescope
-  ```
-
-  ```bash
-  dnf remove mangohud
-  ```
-
-### I'm interested in understanding more about these script files. What do each of these script files do?
-
-Each file, and what it does, is in [the architecture](docs/session/architecture.md#layout).
+Released under the [MIT license](LICENSE). Not connected with Valve or KDE.

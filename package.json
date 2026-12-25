@@ -1,5 +1,5 @@
 {
-  "name": "steam-using-gamescope-guide",
+  "name": "plasma-steam-session",
   "private": true,
   "scripts": {
     "prepare": "wf hooks install",

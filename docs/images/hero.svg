@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 40 1200 350" role="img" aria-label="The login screen asks for a password, then opens Steam. Steam and Plasma switch back and forth without one.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1624"/><stop offset="1" stop-color="#1b2a44"/></linearGradient>
+    <linearGradient id="steam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a9fff"/><stop offset="1" stop-color="#0b5cab"/></linearGradient>
+    <linearGradient id="plasma" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d6bf2"/><stop offset="1" stop-color="#3f3fa8"/></linearGradient>
+  </defs>
+  <rect y="40" width="1200" height="350" rx="18" fill="url(#bg)"/>
+  <g font-family="Inter, 'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">
+    <!-- login screen -->
+    <g transform="translate(70 95)">
+      <rect width="280" height="180" rx="14" fill="#22314e" stroke="#4a5f88" stroke-width="2"/>
+      <circle cx="140" cy="62" r="24" fill="#8fa3c8"/>
+      <rect x="60" y="108" width="160" height="30" rx="15" fill="#0f1624" stroke="#4a5f88"/>
+      <g fill="#c9d6f0"><circle cx="100" cy="123" r="4"/><circle cx="116" cy="123" r="4"/><circle cx="132" cy="123" r="4"/><circle cx="148" cy="123" r="4"/></g>
+      <text x="140" y="222" fill="#e8eefb" font-size="24" font-weight="600">Login screen</text>
+      <text x="140" y="250" fill="#a9b9d9" font-size="17">password at every start</text>
+    </g>
+    <!-- steam -->
+    <g transform="translate(470 95)">
+      <rect width="280" height="180" rx="14" fill="url(#steam)"/>
+      <g fill="#ffffff" fill-opacity=".92"><rect x="28" y="30" width="66" height="92" rx="6"/><rect x="107" y="30" width="66" height="92" rx="6" fill-opacity=".62"/><rect x="186" y="30" width="66" height="92" rx="6" fill-opacity=".38"/></g>
+      <rect x="28" y="140" width="224" height="10" rx="5" fill="#ffffff" fill-opacity=".35"/>
+      <text x="140" y="222" fill="#e8eefb" font-size="24" font-weight="600">Steam session</text>
+      <text x="140" y="250" fill="#a9b9d9" font-size="17">full screen, in Gamescope</text>
+    </g>
+    <!-- plasma -->
+    <g transform="translate(870 95)">
+      <rect width="280" height="180" rx="14" fill="url(#plasma)"/>
+      <rect x="30" y="28" width="140" height="92" rx="8" fill="#ffffff" fill-opacity=".9"/><rect x="30" y="28" width="140" height="18" rx="8" fill="#ffffff" fill-opacity=".5"/>
+      <rect x="122" y="66" width="128" height="74" rx="8" fill="#ffffff" fill-opacity=".55"/>
+      <path d="M0 158h280v8a14 14 0 0 1-14 14H14a14 14 0 0 1-14-14z" fill="#0f1624" fill-opacity=".55"/>
+      <text x="140" y="222" fill="#e8eefb" font-size="24" font-weight="600">Plasma desktop</text>
+      <text x="140" y="250" fill="#a9b9d9" font-size="17">one click back to Steam</text>
+    </g>
+    <!-- arrows -->
+    <g fill="none" stroke="#c9d6f0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M368 185h80M436 173l14 12-14 12"/>
+      <path d="M768 165h80M836 153l14 12-14 12"/>
+      <path d="M850 205h-80M782 193l-14 12 14 12"/>
+    </g>
+  </g>
+</svg>

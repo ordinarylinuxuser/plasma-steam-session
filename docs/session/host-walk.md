@@ -5,7 +5,7 @@ What only the real computer can show, for the owner to try after installing. Eac
 ## Install
 
 ```bash
-git clone https://github.com/ordinarylinuxuser/steam-using-gamescope-guide.git ~/steam-session
+git clone https://github.com/ordinarylinuxuser/plasma-steam-session.git ~/steam-session
 ```
 
 ```bash
