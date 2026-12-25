@@ -31,7 +31,7 @@ check "SES-13.1 one that ran well is kept" cmp "$BOX/usr/bin/gamescope" "$OLD"
 version two 'exit 134'
 start
 check "SES-13.1 one that crashed is not kept" grep -q 'version one' "$OLD"
-check "nothing half kept is left" test ! -e "$OLD.trying"
+check "nothing half kept is left" test ! -e "$OLD.steam-session-new"
 check "SES-13.2 the message offers the old one" has "$OUT" "Press G to go back to the Gamescope that worked before."
 rm "$HOME/called"
 press x
@@ -64,6 +64,29 @@ version one 'exit 134'
 cp "$BOX/usr/bin/gamescope" "$OLD"
 start
 check "with no other version, nothing is offered" lacks "$OUT" "Press G"
+
+# A shutdown ends the session with a signal, and nothing after Gamescope runs.
+ready
+version two 'sleep 1.6; kill -KILL $PPID; sleep 0.2'
+start
+check "ERR-009 a shutdown from Steam keeps the one that ran well" grep -q 'version two' "$OLD"
+ready
+version two 'exit 134'
+stub cp 'for to; do :; done; echo half >"$to"; echo "cp: no space left" >&2; exit 1'
+start
+check "ERR-010 a copy that fails is not left behind" test ! -e "$OLD.steam-session-new"
+check "ERR-010 and the log says why" has "$(newest_log)" "could not be kept for a bad update: cp: no space left"
+# The next computer gets a cp that works.
+PATH=$REAL_PATH
+ready
+mkdir "$BOX/own" && PATH=$BOX/own:$PATH
+printf '#!/bin/bash\nexit 134\n' >"$BOX/own/gamescope" && chmod +x "$BOX/own/gamescope"
+press g
+start
+check "MOD-006 with another in PATH, going back works" equal "$(ran)" "one ran one ran one ran "
+version four 'sleep 0.1'
+start
+check "MOD-006 and an update of Arch's ends it" equal "$(ran)" "one ran one ran one ran "
 computer
 stub gamescope 'exit 134'
 start

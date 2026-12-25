@@ -1,5 +1,6 @@
 #!/bin/bash
-# The settings and the checks that gamescope-session and steam-session-check share.
+# The settings and the checks that gamescope-session, steam-session-check, and
+# update-notice share.
 # Sourced, not run. Each check adds what is wrong, and what to do, to PROBLEMS.
 
 shopt -s extglob nullglob
@@ -11,11 +12,8 @@ ROOT=${STEAM_SESSION_ROOT:-}
 SETTINGS_FILE=$HOME/.config/steam-session/settings.conf
 # Read by the scripts that source this file.
 # shellcheck disable=SC2034
-LOG_DIR=$HOME/.local/state/steam-session
-# The last Gamescope that ran well here, which the session keeps for a bad update.
-OLD_GAMESCOPE=$LOG_DIR/gamescope.before
-# Says to use it, by the checksum of the Gamescope from Arch that crashed.
-USE_OLD=$LOG_DIR/use-gamescope-before
+LOG_DIR=$HOME/$LOG_FOLDER
+OLD_GAMESCOPE=$HOME/$OLD_GAMESCOPE USE_OLD=$HOME/$USE_OLD
 
 PROBLEMS=()
 SCREEN='' WIDTH='' HEIGHT='' REFRESH=''
@@ -91,10 +89,10 @@ has_fast_gamescope() { cmp -s -- "$ROOT/$FAST_GAMESCOPE" "$ROOT/$ARCH_GAMESCOPE"
 
 # Whether the owner went back to the old one. An update of Arch's Gamescope ends that.
 uses_old_gamescope() {
-    [[ -x $OLD_GAMESCOPE && -f $USE_OLD && $(<"$USE_OLD") == "$(arch_checksum)" ]]
+    [[ -x $OLD_GAMESCOPE && -s $USE_OLD && $(<"$USE_OLD") == "$(arch_checksum)" ]]
 }
 
-arch_checksum() { sha256sum <"$(command -v gamescope)" | cut -d' ' -f1; }
+arch_checksum() { sha256sum -- "$ROOT/$ARCH_GAMESCOPE" 2>/dev/null | cut -d' ' -f1; }
 
 check_programs() {
     local name

@@ -29,7 +29,7 @@ bare() {
     stub pacman 'echo "pacman $*" >>"$HOME/called"; [[ $1 == -T ]] && exit 0; exit 1'
     stub xdg-user-dir 'echo "$HOME/Desktop"'
     stub systemctl 'echo "systemctl $*" >>"$HOME/called"
-        [[ $1 == is-active ]] && exit 3
+        [[ $1 == is-active || $2 == is-active ]] && exit 3
         case "$*" in *" Id "*) echo plasmalogin.service ;; *DropInPaths*) echo /usr/lib/systemd/system/plasmalogin.service.d/steam-session.conf ;; *Timestamp*) echo "@$(($(date +%s) + 60))" ;; esac'
 }
 install() { run "$SOURCE/installer.sh"; }
@@ -79,6 +79,10 @@ install
 mkdir -p "$HOME/.local/state/steam-session"
 touch "$HOME/.local/state/steam-session/"{gamescope.before,use-gamescope-before,update-checked,session-1.log}
 touch "$STATE/updated"
+check "without Plasma running, nothing waits for updates yet" lacks "$(<"$HOME/called")" "restart steam-session-notice.path"
+stub systemctl 'echo "systemctl $*" >>"$HOME/called"'
+install
+check "TEST-004 with Plasma running, it waits for updates at once" grep -q "^systemctl --user restart steam-session-notice.path" "$HOME/called"
 remove
 check "SES-14 the mark of an update goes too" test ! -e "$STATE"
 check "SES-14 Plasma stops waiting for updates" grep -q "^systemctl --user stop steam-session-notice.path" "$HOME/called"

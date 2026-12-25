@@ -24,7 +24,7 @@ Where the session spends its time, and what each path may cost. A performance re
 | Filtering what Steam prints into the log | `usr/bin/gamescope-session` | While a game runs | Each line Steam prints | No load a game could notice | PERF-BOUND, PERF-ALLOC |
 | The checks before Gamescope | `usr/bin/gamescope-session`, `usr/lib/steam-session/setup.sh` | At each start, while the owner waits | The settings, the screens, and the driver's libraries | 1 second | PERF-START |
 | A switch | `usr/bin/gamescope-session`, `usr/bin/steamos-session-select`, `usr/bin/steam-session-return`, `etc/xdg/plasma-workspace/shutdown/**`, `usr/lib/steam-session/login-once` | At each switch, while the owner waits | A note, and the login | 1 second | PERF-BOUND |
-| The setup check | `usr/bin/steam-session-check`, `usr/lib/steam-session/setup.sh` | When the owner asks | Steam's own files, up to 3 GB | 10 seconds | PERF-BOUND |
+| The setup check | `usr/bin/steam-session-check`, `usr/lib/steam-session/setup.sh`, `usr/lib/steam-session/update-notice` | When the owner asks. After each update too, in the background, where nobody waits. | Steam's own files, up to 3 GB | 10 seconds | PERF-BOUND |
 
 ## Known costs
 
