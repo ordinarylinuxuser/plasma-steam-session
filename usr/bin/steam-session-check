@@ -83,6 +83,43 @@ check_steam_asks() {
     done
 }
 
+# The name of the program that listens at an address, or of its container. Nothing
+# when only root may know, since this runs without sudo.
+listener_at() { # listener_at <line of ss> <port>
+    local name
+    name=$(sed -n 's/.*users:(("\([^"]*\)".*/\1/p' <<<"$1")
+    [[ -n $name ]] || name=$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | awk -v port=":$2->" 'index($0, port) {print "the container " $1; exit}')
+    printf '%s' "$name"
+}
+
+# Decky Loader and its plugins reach Steam on port 8080, and answer on 1337. Neither
+# can use another port, so a program there keeps them from working.
+check_decky() {
+    local line address name port owner
+    for port in 8080 1337; do
+        [[ $port == 8080 ]] && owner=Steam || owner="Decky Loader"
+        while read -r line; do
+            [[ -n $line ]] || continue
+            address=$(awk '{print $4}' <<<"$line")
+            address=${address/#\*/127.0.0.1} address=${address/#0.0.0.0/127.0.0.1} address=${address/#\[::\]/[::1]}
+            name=$(listener_at "$line" "$port")
+            [[ $name == steam* || $name == PluginLoader ]] && continue
+            # Steam names itself when asked. Decky runs as root, so its service tells.
+            if [[ -z $name && $port == 8080 ]]; then
+                curl -sm 2 "http://$address/json/version" 2>/dev/null | grep -q webSocketDebuggerUrl && continue
+            elif [[ -z $name ]]; then
+                systemctl is-active --quiet plugin_loader.service && continue
+            fi
+            if [[ -n $name ]]; then
+                problem "$name uses port $port, which $owner needs. Give it another port, and restart the computer."
+            else
+                problem "Another program uses port $port, which $owner needs. To see which: sudo ss -ltnp 'sport = :$port'"
+            fi
+            break
+        done < <(ss -Hltnp "sport = :$port" 2>/dev/null)
+    done
+}
+
 # Before the first start there is no settings file yet, and the default one counts.
 [[ -e $SETTINGS_FILE ]] || SETTINGS_FILE=$ROOT/usr/lib/steam-session/settings.default
 
@@ -100,6 +137,10 @@ check_files
 report "Installed files"
 check_steam_asks
 report "What Steam looks for"
+if [[ -e $HOME/homebrew/services/PluginLoader ]]; then
+    check_decky
+    report "Decky Loader"
+fi
 has_fast_gamescope && [[ $(getcap "$ROOT/$FAST_GAMESCOPE") == *cap_sys_nice* ]] ||
     echo "NOTE   Gamescope runs at normal priority, so the picture can be less smooth. Run the installer again."
 [[ -s $LOG_DIR/last-switch-failed ]] &&
