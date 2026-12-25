@@ -6,7 +6,7 @@ The order every area's stories are built in, chunk by chunk. How it is made, and
 
 | Area | Stories | Frames | Architecture | Build |
 | --- | --- | --- | --- | --- |
-| [session](build-order/session.md) | Done 2026-12-26 | Done 2026-12-24: none needed, Steam draws every screen | Done 2026-12-24 | In progress 2026-12-26: CH-07 built, next CH-08, then CH-09 |
+| [session](build-order/session.md) | Done 2026-12-26 | Done 2026-12-24: none needed, Steam draws every screen | Done 2026-12-24 | In progress 2026-12-26: CH-07 and CH-08 built, next CH-09 |
 
 ## Chunks
 
@@ -19,10 +19,10 @@ None.
 | Chunk | Title | Who | Area | Stories | Status | Detail |
 | --- | --- | --- | --- | --- | --- | --- |
 | CH-07 | Name what blocks Decky | developer | session | SES-12 | Waiting | Built and tested 2026-12-26. The review, and the owner's walk on the host. |
+| CH-08 | Go back to the Gamescope that worked | developer | session | SES-13 | Waiting | Built and tested 2026-12-26. The review, and the owner's walk on the host. |
 
 ### Not started
 
 | Chunk | Title | Who | Area | Stories | Status |
 | --- | --- | --- | --- | --- | --- |
-| CH-08 | Go back to the Gamescope that worked | developer | session | SES-13 | Not started |
 | CH-09 | A notice after a bad update | developer | session | SES-14 | Not started |

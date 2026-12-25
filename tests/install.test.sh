@@ -77,6 +77,10 @@ check "SES-11.5 again, there is nothing to remove" has "$OUT" "nothing to remove
 check "SES-11.5 which is no error" equal "$CODE" 0
 install
 mkdir -p "$HOME/.local/state/steam-session"
+touch "$HOME/.local/state/steam-session/"{gamescope.before,use-gamescope-before,session-1.log}
+remove
+check "SES-13.5 the kept Gamescope goes, and the logs stay" equal "$(ls "$HOME/.local/state/steam-session")" session-1.log
+install
 remove --purge
 check "SES-11.3 --purge removes the settings" test ! -e "$HOME/.config/steam-session"
 check "SES-11.3 --purge removes the logs" test ! -e "$HOME/.local/state/steam-session"
