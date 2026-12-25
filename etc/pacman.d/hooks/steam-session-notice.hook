@@ -1,0 +1,12 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+# Any package, since a library can break the graphics driver as well as Mesa can.
+Target = *
+
+[Action]
+Description = Having Plasma check the Steam session...
+When = PostTransaction
+Exec = /usr/bin/touch /var/lib/steam-session/updated

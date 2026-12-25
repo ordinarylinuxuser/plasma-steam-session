@@ -1,0 +1,6 @@
+[Unit]
+Description=Check the Steam session after an update
+PartOf=plasma-workspace.target
+
+[Path]
+PathChanged=/var/lib/steam-session/updated

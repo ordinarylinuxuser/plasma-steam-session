@@ -1,0 +1,45 @@
+#!/bin/bash
+# Runs the setup check once after each Arch update, and has Plasma show a notice when
+# the update broke something. Plasma starts it, at login and when pacman is done.
+
+set -u
+umask 077
+# shellcheck source=usr/lib/steam-session/setup.sh
+. "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 1
+# pacman touches this after each update.
+UPDATED=$ROOT/var/lib/steam-session/updated
+# When the update was that was checked last, and below it, what was wrong then.
+CHECKED=$LOG_DIR/update-checked
+
+notify() { # notify <what is wrong, a line each>
+    local first count text
+    first=$(head -n 1 <<<"$1")
+    count=$(wc -l <<<"$1")
+    text=${first#WRONG  }
+    text=${text:0:400}
+    ((count > 1)) && text+=" And $((count - 1)) more."
+    text+=" To see it all, run steam-session-check in a terminal."
+    # Plasma reads these as markup.
+    text=${text//&/\&amp;} text=${text//</\&lt;} text=${text//>/\&gt;}
+    # It stays until it is closed. busctl is always there, and notify-send may not be.
+    busctl --user --timeout=30 call -- org.freedesktop.Notifications /org/freedesktop/Notifications \
+        org.freedesktop.Notifications Notify 'susssasa{sv}i' \
+        "Steam session" 0 dialog-warning "The Steam session needs a look" "$text" 0 1 urgency y 1 0 >/dev/null
+}
+
+mkdir -p "$LOG_DIR" || exit 1
+# Again when another update ended during the check.
+for _ in 1 2 3; do
+    when=$(stat -c %.Y -- "$UPDATED" 2>/dev/null) || exit 0
+    [[ $when == "$(head -n 1 "$CHECKED" 2>/dev/null)" ]] && exit 0
+    said=$("$ROOT/usr/bin/steam-session-check" 2>/dev/null)
+    code=$?
+    wrong=$(grep '^WRONG' <<<"$said")
+    ((code != 0)) && [[ -z $wrong ]] && wrong="WRONG  The setup check could not run."
+    # What was wrong before this update too has been told.
+    if [[ -n $wrong && $wrong != "$(tail -n +2 "$CHECKED" 2>/dev/null)" ]]; then
+        # Not told, not noted: the next login tries again.
+        notify "$wrong" || exit 1
+    fi
+    printf '%s\n%s\n' "$when" "$wrong" >"$CHECKED" || exit 1
+done
