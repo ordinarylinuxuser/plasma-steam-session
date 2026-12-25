@@ -192,6 +192,11 @@ fi
 as_owner bash -c 'folder=$(xdg-user-dir DESKTOP) && [[ -d $folder ]] && install -m 755 "$1" "$folder/"' - "$ROOT/$ICON" ||
     echo "The icon could not be put on your desktop. It is in the application menu, as Return to Gaming Mode."
 
+# Plasma's own systemd takes the new files. Without Plasma running, the next login does.
+as_owner systemctl --user daemon-reload 2>/dev/null
+as_owner systemctl --user is-active --quiet plasma-workspace.target 2>/dev/null &&
+    as_owner systemctl --user restart steam-session-notice.path
+
 trap - INT TERM HUP
 rm -rf -- "${UNDO:?}"
 echo "Installed. Checking the setup:"

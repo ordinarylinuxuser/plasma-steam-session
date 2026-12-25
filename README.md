@@ -25,6 +25,7 @@ Pick **Steam (Gamescope)** when you log in, and Steam runs on its own, with no d
 - **Settings that stay.** Your screen, size, and refresh rate are in one file that updates never touch.
 - **A reason when it fails.** When Steam cannot start, the screen says why and what to do. The details are in a log.
 - **A smoother picture.** Gamescope runs at a higher priority than the game, and pacman keeps that in place.
+- **Ready for bad updates.** Plasma tells you when an Arch update breaks the session, and one key goes back to the Gamescope that worked.
 - **A clean way out.** The installer undoes itself when a step fails, and the uninstaller removes only what was installed.
 
 ## What you need
@@ -95,7 +96,7 @@ This happens when Mesa is held back while the rest of Arch moves on. Take the `m
 <details>
 <summary><b>Decky Loader needs a restart, or CSS Loader changes nothing</b></summary>
 
-Both reach Steam on port 8080, and another program has it. Find it with `ss -ltnp | grep 8080` or `docker ps`, and give that program another port.
+Both reach Steam on port 8080, and another program has it. `steam-session-check` names it. Give that program another port.
 </details>
 
 <details>

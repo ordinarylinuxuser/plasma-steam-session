@@ -17,6 +17,9 @@ The folders `usr/` and `etc/` hold every file as it is installed, so the repo is
 | `usr/lib/systemd/system/steam-session-login.service` | Runs `login-once` for as long as the login is allowed | Root |
 | `usr/lib/steam-session/fast-gamescope` | Makes the session's own copy of Gamescope, with the permission to run at a higher priority | Root |
 | `etc/pacman.d/hooks/steam-session-gamescope.hook` | Has pacman renew that copy after each change to Gamescope | Root |
+| `etc/pacman.d/hooks/steam-session-notice.hook` | Has pacman mark each update | Root |
+| `usr/lib/systemd/user/`, three files | Have Plasma wait for that mark, and look for it at login | The owner |
+| `usr/lib/steam-session/update-notice` | Runs the check after an update, and shows a notice | The owner |
 | `usr/bin/steamos-session-select` | Steam calls it for Switch to Desktop | The owner |
 | `usr/bin/steam-session-return` | The Return to Gaming Mode icon calls it | The owner |
 | `usr/bin/steam-session-check` | Checks the setup, SES-09 | The owner |
@@ -41,6 +44,14 @@ The session keeps a copy of the last Gamescope that ran for more than a minute, 
 - **When.** A new Gamescope that crashes in its first minute offers the old one. The message waits for `G`.
 - **Until.** The choice holds the checksum of the one that crashed. Once Arch's Gamescope is another one, the choice is over.
 - **What it cannot do.** The old one runs with today's libraries and at normal priority. It does not help when Mesa is what broke.
+
+## The notice after an update
+
+pacman only touches a file. Plasma's own systemd sees that, and runs the check as the owner. So an update never waits for the check, and the check never runs as root.
+
+- **Any package counts.** What broke the driver on 24 December was a library, while Mesa was held back.
+- **At login too.** An update from a text screen, or from another desktop, is checked when Plasma starts next.
+- **Once.** The same problems are told once, so something the owner leaves as it is does not nag.
 
 ## Switching
 

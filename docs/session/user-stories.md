@@ -172,8 +172,8 @@ As the owner, I want Plasma to tell me when an update broke the session, so that
 
 Acceptance:
 
-- After Arch updates Gamescope, Steam, Mesa, a Vulkan package, MangoHud, or the login manager, the setup check runs by itself.
-- When something is wrong, Plasma shows a notice with the first problem, now or at the next login.
+- After Arch updates anything, the setup check runs by itself. On 24 December a small library broke the driver, not Mesa itself.
+- When something is wrong, Plasma shows a notice with the first problem, now or at the next login. The same problem is told once.
 - When all is well, nothing shows.
 - The update itself is never held up, and never fails because of the check.
 

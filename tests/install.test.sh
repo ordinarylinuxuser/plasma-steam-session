@@ -77,8 +77,11 @@ check "SES-11.5 again, there is nothing to remove" has "$OUT" "nothing to remove
 check "SES-11.5 which is no error" equal "$CODE" 0
 install
 mkdir -p "$HOME/.local/state/steam-session"
-touch "$HOME/.local/state/steam-session/"{gamescope.before,use-gamescope-before,session-1.log}
+touch "$HOME/.local/state/steam-session/"{gamescope.before,use-gamescope-before,update-checked,session-1.log}
+touch "$STATE/updated"
 remove
+check "SES-14 the mark of an update goes too" test ! -e "$STATE"
+check "SES-14 Plasma stops waiting for updates" grep -q "^systemctl --user stop steam-session-notice.path" "$HOME/called"
 check "SES-13.5 the kept Gamescope goes, and the logs stay" equal "$(ls "$HOME/.local/state/steam-session")" session-1.log
 install
 remove --purge

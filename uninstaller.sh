@@ -31,6 +31,7 @@ if [[ -e $LIST && ! -s $LIST ]]; then
     echo "The list of installed files, $LIST, is empty, so nothing was removed. Run the installer again, and then this." >&2
     exit 1
 elif [[ -r $LIST ]]; then
+    as_owner systemctl --user stop steam-session-notice.path steam-session-notice.service 2>/dev/null
     # shellcheck disable=SC2016 # The owner's shell expands it.
     as_owner bash -c 'icon=$(xdg-user-dir DESKTOP)/${1##*/}; if cmp -s "$1" "$icon"; then rm -f -- "${icon:?}"; fi' - "$ROOT/$ICON"
     for file in "$FAST_GAMESCOPE" "$FAST_GAMESCOPE.$UNFINISHED"; do
@@ -60,12 +61,13 @@ elif [[ -r $LIST ]]; then
         while IFS= read -r folder; do remove_folder "$folder"; done < <(sort -ru "$STATE/folders")
     fi
     systemctl daemon-reload
+    as_owner systemctl --user daemon-reload 2>/dev/null
     if ((WRONG)); then
         echo "Not everything could be removed. Run it again once the above is solved." >&2
         exit 1
     fi
     rm -rf -- "${STATE:?}/backup"
-    rm -f -- "${STATE:?}/installed" "${STATE:?}/folders" "${STATE:?}/first-install"
+    rm -f -- "${STATE:?}/installed" "${STATE:?}/folders" "${STATE:?}/first-install" "${STATE:?}/updated"
     echo "The Steam session is removed."
 else
     echo "The Steam session is not installed, so there is nothing to remove."
@@ -73,7 +75,7 @@ fi
 
 settings=$OWNER_HOME/.config/steam-session
 logs=$OWNER_HOME/.local/state/steam-session
-as_owner rm -f -- "${logs:?}/gamescope.before" "${logs:?}/gamescope.before.trying" "${logs:?}/use-gamescope-before"
+as_owner rm -f -- "${logs:?}/gamescope.before" "${logs:?}/gamescope.before.trying" "${logs:?}/use-gamescope-before" "${logs:?}/update-checked"
 if [[ $PURGE == yes ]]; then
     as_owner rm -rf -- "${settings:?}" "${logs:?}" && echo "Your settings and logs are removed too."
     rm -rf -- "${STATE:?}"

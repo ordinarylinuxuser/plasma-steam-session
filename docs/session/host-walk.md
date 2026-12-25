@@ -32,7 +32,10 @@ Then restart the computer. `steam-session-check` should say that everything is t
 | 10 | Look at Steam's clock and its system update page | Show the right time, and no updates | SES-07 |
 | 11 | Put `WIDTH=9999` in `~/.config/steam-session/settings.conf`, and start the session | Say what is wrong on the screen. A key, or 30 seconds, goes back to the login screen. | SES-08 |
 | 12 | Start the Steam session, then look in the newest log in `~/.local/state/steam-session/` | Hold no line with `No CAP_SYS_NICE` | SES-05 |
+| 13 | In Plasma, with Steam closed, run `python3 -m http.server 8080 --bind 127.0.0.1` in one terminal and `steam-session-check` in another. Then stop the first with `Ctrl+C`. | Say that python3 uses port 8080, which Steam needs | SES-12 |
+| 14 | Play for more than a minute, go to the desktop, and run `ls ~/.local/state/steam-session/` | List `gamescope.before` | SES-13 |
+| 15 | On the desktop, add a wrong line with `echo oops >> ~/.config/steam-session/settings.conf`, then reinstall a small package with `sudo pacman -S xdg-user-dirs` | Show a notice from Plasma that names the line. Take the line out again after. | SES-14 |
 
-The owner tried all of them on 2026-12-24, and all work.
+The owner tried 1 to 12 on 2026-12-24, and all work. 13 to 15 are new.
 
 After number 11, put `WIDTH=3840` back. If the screen stays dark, `Ctrl+Alt+F3` gives a text login. For anything that differs, keep the newest file in `~/.local/state/steam-session/`, and what `steam-session-check` says.

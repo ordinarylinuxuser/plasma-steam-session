@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the Steam session, and tell when an update broke it
+PartOf=plasma-workspace.target
+After=plasma-workspace.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/steam-session/update-notice
+TimeoutStartSec=300
+Nice=19
+IOSchedulingClass=idle
