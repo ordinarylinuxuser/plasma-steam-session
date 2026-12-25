@@ -67,15 +67,17 @@ elif [[ -r $LIST ]]; then
         exit 1
     fi
     rm -rf -- "${STATE:?}/backup"
-    rm -f -- "${STATE:?}/installed" "${STATE:?}/folders" "${STATE:?}/first-install" "${STATE:?}/updated"
+    rm -f -- "${STATE:?}/installed" "${STATE:?}/folders" "${STATE:?}/first-install" "${ROOT:?}/${UPDATED:?}"
     echo "The Steam session is removed."
 else
     echo "The Steam session is not installed, so there is nothing to remove."
 fi
 
 settings=$OWNER_HOME/.config/steam-session
-logs=$OWNER_HOME/.local/state/steam-session
-as_owner rm -f -- "${logs:?}/gamescope.before" "${logs:?}/gamescope.before.trying" "${logs:?}/use-gamescope-before" "${logs:?}/update-checked"
+logs=$OWNER_HOME/$LOG_FOLDER
+for file in "$OLD_GAMESCOPE" "$OLD_GAMESCOPE.$UNFINISHED" "$USE_OLD" "$UPDATE_CHECKED"; do
+    as_owner rm -f -- "${OWNER_HOME:?}/${file:?}"
+done
 if [[ $PURGE == yes ]]; then
     as_owner rm -rf -- "${settings:?}" "${logs:?}" && echo "Your settings and logs are removed too."
     rm -rf -- "${STATE:?}"

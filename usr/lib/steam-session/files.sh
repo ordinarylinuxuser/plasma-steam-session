@@ -18,7 +18,7 @@ if ((EUID != 0)); then
         exit 1
     fi
 fi
-STATE=${ROOT%/}/var/lib/steam-session
+STATE=${ROOT%/}/$STATE_FOLDER
 # Each file we installed, with its checksum.
 LIST=$STATE/installed
 # Read by the scripts that source this file.

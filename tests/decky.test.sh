@@ -29,6 +29,11 @@ stub docker 'echo "other-1 0.0.0.0:80->80/tcp"; echo "odysseus-searxng-1 127.0.0
 verify
 check "SES-12.1 a container on Steam's port is named" has "$ABOUT" "the container odysseus-searxng-1 uses port 8080, which Steam needs. Give it another port"
 check "SES-12.1 it counts as wrong" equal "$CODE" 1
+decky "$(line 127.0.0.1:8080)" "$DECKY"
+stub docker 'exec sleep 20'
+SECONDS=0
+verify
+check "PERF-004 a Docker that hangs does not hold the check" test "$SECONDS" -lt 8 -a -n "$ABOUT"
 decky "$(line '*:8080' 'users:(("syncthing",pid=9,fd=6))')" "$DECKY"
 verify
 check "SES-12.1 a program on Steam's port is named" has "$ABOUT" "syncthing uses port 8080"

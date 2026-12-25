@@ -77,6 +77,17 @@ printf '#!/bin/bash\necho ran >>"$HOME/checks"\n(($(wc -l <"$HOME/checks") == 1)
 update
 look
 check "an update during the check is checked too" equal "$(checks)" 2
+printf '#!/bin/bash\necho ran >>"$HOME/checks"\nsleep 0.02; touch "$STEAM_SESSION_ROOT/var/lib/steam-session/updated"\n' >"$BOX/usr/bin/steam-session-check"
+: >"$HOME/checks"
+update
+look
+check "TEST-004 updates without end do not keep it going" equal "$(checks)" 3
+ready
+printf 'WRONG  Installed files: %s\n' "$(printf 'x%.0s' {1..900})" >"$HOME/says"
+update
+look
+check "TEST-004 a long problem is cut" test "$(wc -c <"$HOME/notices")" -lt 900
+check "TEST-004 and still says how to see it" has "$(<"$HOME/notices")" "run steam-session-check"
 
 hook=$(<"$REPO/etc/pacman.d/hooks/steam-session-notice.hook")
 for part in "Operation = Upgrade" "Target = *" "When = PostTransaction"; do

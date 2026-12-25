@@ -71,13 +71,13 @@ fcntl.ioctl(0, 0x4B45, 3)' 2>&1) || log "The text screen may stay dark: ${answer
 # Shows the reasons on the text screen the login manager gave us, then waits. The key
 # that was pressed is in KEY.
 explain() {
-    local text key
+    local text reason
     KEY=''
     text=$'\n  The Steam session could not start.\n'
-    for key in "$@"; do
+    for reason in "$@"; do
         # A command gets a line of its own, so it is never split.
-        text+=$'\n'"$(fold -s -w 72 <<<"${key//: sudo /:$'\n'    sudo }" | sed 's/^/  /')"$'\n'
-        log "Could not start: $key"
+        text+=$'\n'"$(fold -s -w 72 <<<"${reason//: sudo /:$'\n'    sudo }" | sed 's/^/  /')"$'\n'
+        log "Could not start: $reason"
     done
     text+=$'\n'"  The full log is in $LOG"$'\n\n'"  ${OFFER:-Press any key to go back to the login screen.}"$'\n'
     if [[ -t 0 ]]; then
@@ -169,24 +169,33 @@ switch_to_plasma() {
     fi
 }
 
-# Keeps a copy of the Gamescope that starts now, until it is known to run well. An
-# update can change the installed one while the session runs.
+# Copies the Gamescope that starts now, since an update can change the installed one
+# while the session runs. Once it has run for SHORT, it is the one to go back to. That
+# is settled then, and not at the end, which a shutdown never reaches.
 try_copy() {
-    TRYING=''
+    local copy=$OLD_GAMESCOPE.$UNFINISHED answer
+    KEEPER=''
+    rm -f -- "${copy:?}"
     [[ $GAMESCOPE == "$OLD_GAMESCOPE" ]] || cmp -s -- "$GAMESCOPE" "$OLD_GAMESCOPE" && return
-    if cp -- "$GAMESCOPE" "$OLD_GAMESCOPE.trying" && chmod 700 "$OLD_GAMESCOPE.trying"; then
-        TRYING=$OLD_GAMESCOPE.trying
+    if ! answer=$({ cp -- "$GAMESCOPE" "$copy" && chmod 700 "$copy"; } 2>&1); then
+        rm -f -- "${copy:?}"
+        log "This Gamescope could not be kept for a bad update: $answer"
+        return
     fi
+    {
+        # Waits without a program of its own, which would outlive the session.
+        read -rt "$SHORT" <> <(:)
+        mv -fT -- "$copy" "$OLD_GAMESCOPE" && log "This Gamescope runs well, so it is kept for a bad update."
+    } </dev/null >/dev/null 2>&1 &
+    KEEPER=$!
 }
 
-# It ran well when it ran for more than SHORT. Then it is the one to go back to.
-keep_or_drop_copy() {
-    [[ -n $TRYING ]] || return
-    if ((ran >= SHORT)); then
-        mv -f -- "$TRYING" "$OLD_GAMESCOPE" && log "This Gamescope ran well, so it is kept for a bad update."
-    else
-        rm -f -- "$TRYING"
-    fi
+# After Gamescope has ended, a copy that is still unfinished did not run for long.
+drop_copy() {
+    [[ -n $KEEPER ]] || return
+    kill "$KEEPER" 2>/dev/null
+    wait "$KEEPER" 2>/dev/null
+    rm -f -- "${OLD_GAMESCOPE:?}.$UNFINISHED"
 }
 
 # Explains a crash at the start, and offers the Gamescope that worked before.
@@ -226,7 +235,7 @@ SECONDS=0
 run_gamescope
 ran=$SECONDS
 log "Ended after $ran seconds, with code $CODE."
-keep_or_drop_copy
+drop_copy
 
 if [[ -f $NOTE && $(<"$NOTE") == plasma ]]; then
     switch_to_plasma

@@ -6,10 +6,7 @@ set -u
 umask 077
 # shellcheck source=usr/lib/steam-session/setup.sh
 . "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 1
-# pacman touches this after each update.
-UPDATED=$ROOT/var/lib/steam-session/updated
-# When the update was that was checked last, and below it, what was wrong then.
-CHECKED=$LOG_DIR/update-checked
+UPDATED=$ROOT/$UPDATED CHECKED=$HOME/$UPDATE_CHECKED
 
 notify() { # notify <what is wrong, a line each>
     local first count text

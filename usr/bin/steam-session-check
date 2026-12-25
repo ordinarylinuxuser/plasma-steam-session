@@ -4,7 +4,7 @@
 
 # shellcheck source=usr/lib/steam-session/setup.sh
 . "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 1
-STATE=$ROOT/var/lib/steam-session
+STATE=$ROOT/$STATE_FOLDER
 LINK=$ROOT/etc/plasmalogin.conf.d/zz-steam-session.conf
 LOGIN=$ROOT/run/steam-session/login.conf
 STEAM=$HOME/.local/share/Steam
@@ -88,7 +88,7 @@ check_steam_asks() {
 listener_at() { # listener_at <line of ss> <port>
     local name
     name=$(sed -n 's/.*users:(("\([^"]*\)".*/\1/p' <<<"$1")
-    [[ -n $name ]] || name=$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | awk -v port=":$2->" 'index($0, port) {print "the container " $1; exit}')
+    [[ -n $name ]] || name=$(timeout 2 docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | awk -v port=":$2->" 'index($0, port) {print "the container " $1; exit}')
     printf '%s' "$name"
 }
 
