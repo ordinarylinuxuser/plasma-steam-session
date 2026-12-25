@@ -15,6 +15,8 @@ This area has no database: it stores nothing but the small files below, and only
 | `~/.config/steam-session/settings.conf` | `SCREEN`, `WIDTH`, `HEIGHT`, and `REFRESH`, each with a line on what it does | Until `--purge` |
 | `~/.local/state/steam-session/session-<time>.log` | What one session printed. Only the owner can read it. | The last five |
 | `$XDG_RUNTIME_DIR/steam-session-next` | The note for a switch: `plasma` or `steam` | Until the switch, or logging out |
+| `~/.local/state/steam-session/gamescope.before` | The last Gamescope that ran for more than a minute | Until a newer one has, or uninstalled |
+| `~/.local/state/steam-session/use-gamescope-before` | That the owner went back to it, and the checksum of the one that crashed | Until Arch updates Gamescope |
 | `~/.local/state/steam-session/last-switch-failed` | Why the last Return to Gaming Mode needed a password | Until one works |
 | `/etc/plasmalogin.conf.d/zz-steam-session.conf` | A link to the next one, for the login manager | Until uninstalled |
 | `/run/steam-session/login.conf` | Empty, or the one login allowed | Empty again within 60 seconds, and at each restart |

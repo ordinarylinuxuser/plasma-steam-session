@@ -68,22 +68,24 @@ fcntl.ioctl(0, 0x4B3A, 0)
 fcntl.ioctl(0, 0x4B45, 3)' 2>&1) || log "The text screen may stay dark: ${answer##*$'\n'}"
 }
 
-# Shows the reasons on the text screen the login manager gave us, then waits.
+# Shows the reasons on the text screen the login manager gave us, then waits. The key
+# that was pressed is in KEY.
 explain() {
     local text key
+    KEY=''
     text=$'\n  The Steam session could not start.\n'
     for key in "$@"; do
         # A command gets a line of its own, so it is never split.
         text+=$'\n'"$(fold -s -w 72 <<<"${key//: sudo /:$'\n'    sudo }" | sed 's/^/  /')"$'\n'
         log "Could not start: $key"
     done
-    text+=$'\n'"  The full log is in $LOG"$'\n\n'"  Press any key to go back to the login screen."$'\n'
+    text+=$'\n'"  The full log is in $LOG"$'\n\n'"  ${OFFER:-Press any key to go back to the login screen.}"$'\n'
     if [[ -t 0 ]]; then
         show_text_screen
         # Keys pressed before the message do not count, such as Enter at the login.
         for _ in {1..50}; do read -rsn 1 -t 0.02 || break; done
         printf '\033c%s' "$text" >&0
-        read -rsn 1 -t "$READING_TIME"
+        read -rsn 1 -t "$READING_TIME" KEY
     else
         printf '%s\n' "$text" >&2
     fi
@@ -105,8 +107,11 @@ reason_from_log() { # reason_from_log <code>
 # Fills GAMESCOPE with the one to run, and ARGS with its options, from the settings
 # and what is installed.
 build_args() {
-    GAMESCOPE=gamescope ARGS=(-e)
-    if has_fast_gamescope; then
+    GAMESCOPE=$(command -v gamescope) ARGS=(-e)
+    if uses_old_gamescope; then
+        GAMESCOPE=$OLD_GAMESCOPE
+        log "Using the Gamescope from before, since the new one crashed. An update of Gamescope ends that."
+    elif has_fast_gamescope; then
         GAMESCOPE=$ROOT/$FAST_GAMESCOPE
     else
         log "Gamescope runs at normal priority, since the session's own copy is missing or out of date. Run the installer again."
@@ -164,6 +169,45 @@ switch_to_plasma() {
     fi
 }
 
+# Keeps a copy of the Gamescope that starts now, until it is known to run well. An
+# update can change the installed one while the session runs.
+try_copy() {
+    TRYING=''
+    [[ $GAMESCOPE == "$OLD_GAMESCOPE" ]] || cmp -s -- "$GAMESCOPE" "$OLD_GAMESCOPE" && return
+    if cp -- "$GAMESCOPE" "$OLD_GAMESCOPE.trying" && chmod 700 "$OLD_GAMESCOPE.trying"; then
+        TRYING=$OLD_GAMESCOPE.trying
+    fi
+}
+
+# It ran well when it ran for more than SHORT. Then it is the one to go back to.
+keep_or_drop_copy() {
+    [[ -n $TRYING ]] || return
+    if ((ran >= SHORT)); then
+        mv -f -- "$TRYING" "$OLD_GAMESCOPE" && log "This Gamescope ran well, so it is kept for a bad update."
+    else
+        rm -f -- "$TRYING"
+    fi
+}
+
+# Explains a crash at the start, and offers the Gamescope that worked before.
+explain_crash() { # explain_crash <reason>
+    if [[ $GAMESCOPE == "$OLD_GAMESCOPE" ]]; then
+        # Next time, the one from Arch gets another chance.
+        rm -f -- "$USE_OLD"
+        explain "$1" "This was the Gamescope from before. It could not start either."
+    elif [[ -x $OLD_GAMESCOPE ]] && ! cmp -s -- "$GAMESCOPE" "$OLD_GAMESCOPE"; then
+        OFFER="Press G to go back to the Gamescope that worked before. Any other key goes back to the login screen."
+        explain "$1" "Gamescope was updated since it last worked."
+        if [[ $KEY == [gG] ]]; then
+            arch_checksum >"$USE_OLD"
+            log "Going back to the Gamescope from before."
+            exec bash "$0"
+        fi
+    else
+        explain "$1"
+    fi
+}
+
 open_log
 rm -f "$NOTE"
 make_settings
@@ -177,10 +221,12 @@ if ((${#PROBLEMS[@]})); then
 fi
 
 build_args
+try_copy
 SECONDS=0
 run_gamescope
 ran=$SECONDS
 log "Ended after $ran seconds, with code $CODE."
+keep_or_drop_copy
 
 if [[ -f $NOTE && $(<"$NOTE") == plasma ]]; then
     switch_to_plasma
@@ -203,7 +249,7 @@ case $CODE in
         fi
         reason=$(reason_from_log "$CODE")
         log "Reason: $reason"
-        ((ran < SHORT)) && explain "$reason"
+        ((ran < SHORT)) && explain_crash "$reason"
         ;;
 esac
 exit 0

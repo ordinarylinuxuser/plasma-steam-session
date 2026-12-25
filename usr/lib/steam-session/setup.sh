@@ -12,6 +12,10 @@ SETTINGS_FILE=$HOME/.config/steam-session/settings.conf
 # Read by the scripts that source this file.
 # shellcheck disable=SC2034
 LOG_DIR=$HOME/.local/state/steam-session
+# The last Gamescope that ran well here, which the session keeps for a bad update.
+OLD_GAMESCOPE=$LOG_DIR/gamescope.before
+# Says to use it, by the checksum of the Gamescope from Arch that crashed.
+USE_OLD=$LOG_DIR/use-gamescope-before
 
 PROBLEMS=()
 SCREEN='' WIDTH='' HEIGHT='' REFRESH=''
@@ -84,6 +88,13 @@ check_screen() {
 
 # Whether that copy is there, and is the same as Arch's Gamescope now.
 has_fast_gamescope() { cmp -s -- "$ROOT/$FAST_GAMESCOPE" "$ROOT/$ARCH_GAMESCOPE"; }
+
+# Whether the owner went back to the old one. An update of Arch's Gamescope ends that.
+uses_old_gamescope() {
+    [[ -x $OLD_GAMESCOPE && -f $USE_OLD && $(<"$USE_OLD") == "$(arch_checksum)" ]]
+}
+
+arch_checksum() { sha256sum <"$(command -v gamescope)" | cut -d' ' -f1; }
 
 check_programs() {
     local name

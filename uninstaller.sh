@@ -73,6 +73,7 @@ fi
 
 settings=$OWNER_HOME/.config/steam-session
 logs=$OWNER_HOME/.local/state/steam-session
+as_owner rm -f -- "${logs:?}/gamescope.before" "${logs:?}/gamescope.before.trying" "${logs:?}/use-gamescope-before"
 if [[ $PURGE == yes ]]; then
     as_owner rm -rf -- "${settings:?}" "${logs:?}" && echo "Your settings and logs are removed too."
     rm -rf -- "${STATE:?}"

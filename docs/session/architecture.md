@@ -34,6 +34,14 @@ The folders `usr/` and `etc/` hold every file as it is installed, so the repo is
 - **Graphics check.** It reads the Vulkan driver's file and asks `ldd` which of its libraries are missing. That needs no extra package, and names the file.
 - **Screen check.** The kernel lists each screen and its sizes under `/sys/class/drm`. With the chosen one unplugged, the fixed size is dropped, and Gamescope picks another screen.
 
+## Going back after a bad update
+
+The session keeps a copy of the last Gamescope that ran for more than a minute, in the owner's own folder. So no part of it runs as root.
+
+- **When.** A new Gamescope that crashes in its first minute offers the old one. The message waits for `G`.
+- **Until.** The choice holds the checksum of the one that crashed. Once Arch's Gamescope is another one, the choice is over.
+- **What it cannot do.** The old one runs with today's libraries and at normal priority. It does not help when Mesa is what broke.
+
 ## Switching
 
 Plasma Login Manager reads its settings again each time a session ends. A switch uses that moment, by D-SES-011.

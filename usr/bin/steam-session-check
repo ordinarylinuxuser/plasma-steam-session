@@ -141,6 +141,8 @@ if [[ -e $HOME/homebrew/services/PluginLoader ]]; then
     check_decky
     report "Decky Loader"
 fi
+uses_old_gamescope &&
+    echo "NOTE   The session uses the Gamescope from before, since the new one crashed. An update of Gamescope ends that. To try the new one now: rm $USE_OLD"
 has_fast_gamescope && [[ $(getcap "$ROOT/$FAST_GAMESCOPE") == *cap_sys_nice* ]] ||
     echo "NOTE   Gamescope runs at normal priority, so the picture can be less smooth. Run the installer again."
 [[ -s $LOG_DIR/last-switch-failed ]] &&
