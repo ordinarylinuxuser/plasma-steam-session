@@ -36,6 +36,6 @@ Then restart the computer. `steam-session-check` should say that everything is t
 | 14 | Play for more than a minute, go to the desktop, and run `ls ~/.local/state/steam-session/` | List `gamescope.before` | SES-13 |
 | 15 | On the desktop, add a wrong line with `echo oops >> ~/.config/steam-session/settings.conf`, then reinstall a small package with `sudo pacman -S xdg-user-dirs` | Show a notice from Plasma that names the line. Take the line out again after. | SES-14 |
 
-The owner tried 1 to 12 on 2026-12-24, and all work. 13 to 15 are new.
+The owner tried 1 to 12 on 2026-12-24, and 13 to 15 on 2026-12-26. All work.
 
 After number 11, put `WIDTH=3840` back. If the screen stays dark, `Ctrl+Alt+F3` gives a text login. For anything that differs, keep the newest file in `~/.local/state/steam-session/`, and what `steam-session-check` says.
