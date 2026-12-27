@@ -67,14 +67,15 @@ check_files() {
     done
 }
 
-# The helper scripts Steam looks for, against the ones there are.
+# The helper scripts Steam looks for, against the ones there are. Its package folder
+# holds only compressed downloads, which name none.
 check_steam_asks() {
     local asked name
     if [[ ! -d $STEAM ]]; then
         problem "Steam has not run yet. Start it on the desktop once."
         return
     fi
-    asked=$(LC_ALL=C grep -rhoaE --exclude-dir={steamapps,compatibilitytools.d,appcache,logs,userdata} \
+    asked=$(LC_ALL=C grep -rhoaE --exclude-dir={steamapps,compatibilitytools.d,package,appcache,logs,userdata} \
         '(steamos|holo)-polkit-helpers/[a-z][a-z-]+|(steamos|holo)-session-select' "$STEAM" 2>/dev/null | sort -u)
     [[ $asked == *steamos-session-select* ]] ||
         problem "Steam no longer names steamos-session-select, so Switch to Desktop may not work. This repo needs an update."

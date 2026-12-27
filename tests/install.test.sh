@@ -306,6 +306,12 @@ faulty "a bad setting" 'echo WIDTH=big >>"$HOME/.config/steam-session/settings.c
 faulty "codes in a setting" 'printf "SCREEN=\\033[2Jfake\\n" >>"$HOME/.config/steam-session/settings.conf"' "SCREEN in the settings is"
 check "SEC-003 and its codes do not reach the terminal" lacks "$OUT" $'\033'
 faulty "a new helper" 'echo steamos-polkit-helpers/steamos-new-thing >>"$HOME/.local/share/Steam/ubuntu12_32/steamui.so"' "/usr/bin/steamos-polkit-helpers/steamos-new-thing, and it is not there"
+bare
+install
+mkdir -p "$HOME/.local/share/Steam/package"
+echo steamos-polkit-helpers/steamos-packed >"$HOME/.local/share/Steam/package/update.zip"
+verify
+check "PERF-006 Steam's downloads are not searched" equal "$CODE" 0
 faulty "a renamed switch" 'echo holo-session-select >"$HOME/.local/share/Steam/ubuntu12_32/steamui.so"' "no longer names steamos-session-select"
 bare
 install
