@@ -1,11 +1,14 @@
-#!/bin/bash
+# shellcheck shell=bash
 # The settings and the checks that gamescope-session, steam-session-check, and
 # update-notice share.
 # Sourced, not run. Each check adds what is wrong, and what to do, to PROBLEMS.
+#
+# It turns on extglob and nullglob for whoever sources it: a pattern that matches
+# no file gives nothing, which the scripts count on too.
 
 shopt -s extglob nullglob
 # shellcheck source=usr/lib/steam-session/paths.sh
-. "${BASH_SOURCE[0]%/*}/paths.sh"
+. "${BASH_SOURCE[0]%/*}/paths.sh" || return 1
 
 # A folder in place of /, for the tests only.
 ROOT=${STEAM_SESSION_ROOT:-}
@@ -25,10 +28,15 @@ plain() { printf '%s' "${1//[[:cntrl:]]/}"; }
 
 problem() { PROBLEMS+=("$(plain "$1")"); }
 
+# Whether there are no settings yet, or only a file that a full disk left empty.
+has_no_settings() { [[ ! -e $SETTINGS_FILE || (-f $SETTINGS_FILE && ! -s $SETTINGS_FILE) ]]; }
+
 # Makes the settings file from the default one, when there is none yet.
 make_settings() {
-    [[ -e $SETTINGS_FILE ]] && return
-    mkdir -p "${SETTINGS_FILE%/*}" && cp "$ROOT/usr/lib/steam-session/settings.default" "$SETTINGS_FILE"
+    has_no_settings || return
+    # Beside it, then moved, so that there is never half a file.
+    mkdir -p "${SETTINGS_FILE%/*}" && cp "$ROOT/usr/lib/steam-session/settings.default" "$SETTINGS_FILE.$UNFINISHED" &&
+        mv -fT -- "$SETTINGS_FILE.$UNFINISHED" "$SETTINGS_FILE"
 }
 
 # Reads the settings as values. The file is never run as code.
@@ -104,7 +112,7 @@ check_programs() {
 
 # Whether the Vulkan driver loads. Gamescope cannot start without one.
 check_graphics() {
-    local file library missing working=no amd=no vendor
+    local file library needs missing working=no amd=no vendor
     for vendor in "$ROOT"/sys/class/drm/card*/device/vendor; do
         [[ -r $vendor && $(<"$vendor") == 0x1002 ]] && amd=yes
     done
@@ -118,7 +126,11 @@ check_graphics() {
             problem "The graphics driver is missing its file $library. Update everything with: sudo pacman -Syu"
             return
         fi
-        missing=$(ldd "$ROOT$library" 2>/dev/null | awk '/not found/ {print $1}' | sort -u | tr '\n' ' ')
+        if ! needs=$(ldd "$ROOT$library" 2>/dev/null); then
+            problem "The graphics driver's file $library is damaged. Install its package again, which for an AMD card is: sudo pacman -S vulkan-radeon"
+            return
+        fi
+        missing=$(awk '/not found/ {print $1}' <<<"$needs" | sort -u | tr '\n' ' ')
         if [[ -n $missing ]]; then
             problem "The graphics driver does not load, because of a missing file: ${missing% }. The driver and the rest of Arch are out of step. Take mesa and vulkan packages out of IgnorePkg in /etc/pacman.conf, then run: sudo pacman -Syu"
             return

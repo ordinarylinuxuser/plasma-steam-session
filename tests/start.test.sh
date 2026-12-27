@@ -2,7 +2,7 @@
 # Tests of starting the session: the settings (SES-04), and the reasons (SES-08).
 # shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
 # shellcheck source=tests/testing.sh
-. "$(dirname "$0")/testing.sh"
+. "$(dirname "$0")/testing.sh" || exit 1
 start() { run bash "$BOX/usr/bin/gamescope-session"; }
 settings() { echo "$HOME/.config/steam-session/settings.conf"; }
 
@@ -20,7 +20,7 @@ for name in SCREEN WIDTH HEIGHT REFRESH; do
 done
 check "SES-08.4 the log says where it is" has "$(newest_log)" "This log is $HOME/.local/state/steam-session/session-"
 check "SES-08.6 only the owner can read the log" equal "$(stat -c %a "$HOME"/.local/state/steam-session/*.log)" 600
-rm -rf "$BOX"
+rm -rf "${BOX:?}"
 
 # --- My own settings ------------------------------------------------------
 computer
@@ -191,5 +191,22 @@ check "SES-08.1 and tells how to go on" has "$screen_text" "Press any key"
 check "SES-08.1 with no key, it ends by itself" test "$SECONDS" -le 4
 check "SES-08.1 the screen is put in text mode first" grep -q '0x4B3A, 0' "$HOME/asked-for-text"
 check "a command to run is on a line of its own" grep -q '^    *sudo pacman -S gamescope' <<<"$screen_text"
+
+computer
+mkdir -p "$HOME/.config/steam-session" && : >"$HOME/.config/steam-session/settings.conf"
+run bash "$BOX/usr/bin/gamescope-session"
+check "ERR-015 an empty settings file is made again" cmp "$BOX/usr/lib/steam-session/settings.default" "$HOME/.config/steam-session/settings.conf"
+computer
+stub steam :
+export OFFER="from outside"
+stub gamescope 'exit 1'
+run bash "$BOX/usr/bin/gamescope-session"
+unset OFFER
+check "ERR-019 the message does not come from outside" lacks "$OUT" "from outside"
+computer
+rm "$BOX/usr/lib/steam-session/paths.sh"
+run bash "$BOX/usr/bin/gamescope-session"
+check "MOD-008 with a file of ours missing, it ends, and with 0" equal "$CODE" 0
+check "MOD-008 and writes nothing in the home folder" test -z "$(ls -A "$HOME")"
 
 finish

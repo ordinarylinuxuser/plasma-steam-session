@@ -2,12 +2,14 @@
 # Removes the Steam session, and only that: sudo ./uninstaller.sh
 # Your settings and logs stay, unless you add --purge.
 
-set -u
+set -uo pipefail
+((EUID == 0)) && export PATH=/usr/bin
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || exit 1
 # shellcheck source=usr/lib/steam-session/files.sh
 . "$HERE/usr/lib/steam-session/files.sh" || exit 1
 
 PURGE=no
+(($# < 2)) || set -- too many
 case ${1:-} in
     '') ;;
     --purge) PURGE=yes ;;
@@ -16,6 +18,7 @@ case ${1:-} in
         exit 1
         ;;
 esac
+find_root
 find_owner
 WRONG=0
 wrong() {
@@ -25,7 +28,7 @@ wrong() {
 
 # First, so that no login without a password is left, whatever happens after.
 systemctl stop steam-session-login.service 2>/dev/null
-remove_file "$LINK" || wrong "Could not remove /$LINK. Remove it by hand."
+remove_file "$LOGIN_LINK" || wrong "Could not remove /$LOGIN_LINK. Remove it by hand."
 
 if [[ -e $LIST && ! -s $LIST ]]; then
     echo "The list of installed files, $LIST, is empty, so nothing was removed. Run the installer again, and then this." >&2
@@ -44,7 +47,11 @@ elif [[ -r $LIST ]]; then
             continue
         fi
         if [[ -e $ROOT/$file ]] && ! is_unchanged "$file"; then
-            keep "$file" && echo "You had changed /$file. Your copy is in $STATE/kept/$file"
+            if ! keep "$file"; then
+                wrong "You had changed /$file, and it could not be copied to $STATE/kept. So it was left where it is."
+                continue
+            fi
+            echo "You had changed /$file. Your copy is in $STATE/kept/$file"
         fi
         if [[ -e $STATE/backup/$file || -L $STATE/backup/$file ]]; then
             if cp -a --remove-destination -- "$STATE/backup/$file" "$ROOT/$file"; then
@@ -75,7 +82,7 @@ fi
 
 settings=$OWNER_HOME/.config/steam-session
 logs=$OWNER_HOME/$LOG_FOLDER
-for file in "$OLD_GAMESCOPE" "$OLD_GAMESCOPE.$UNFINISHED" "$USE_OLD" "$UPDATE_CHECKED"; do
+for file in "$OLD_GAMESCOPE" "$OLD_GAMESCOPE.$UNFINISHED" "$USE_OLD" "$UPDATE_CHECKED" "$SWITCH_FAILED"; do
     as_owner rm -f -- "${OWNER_HOME:?}/${file:?}"
 done
 if [[ $PURGE == yes ]]; then

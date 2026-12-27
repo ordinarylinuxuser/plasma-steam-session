@@ -3,7 +3,7 @@
 # than the game (SES-05.5, D-SES-012).
 # shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
 # shellcheck source=tests/testing.sh
-. "$(dirname "$0")/testing.sh"
+. "$(dirname "$0")/testing.sh" || exit 1
 FAST=usr/lib/steam-session/gamescope
 
 # An installed Gamescope, which is also the one in PATH, and a setcap that works.

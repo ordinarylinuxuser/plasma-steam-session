@@ -2,7 +2,7 @@
 # Runs the setup check once after each Arch update, and has Plasma show a notice when
 # the update broke something. Plasma starts it, at login and when pacman is done.
 
-set -u
+set -uo pipefail
 umask 077
 # shellcheck source=usr/lib/steam-session/setup.sh
 . "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 1

@@ -7,7 +7,7 @@
 # for games that use Arch's own Gamescope on the desktop. When there is no copy, or
 # it is out of date, the session uses Arch's.
 
-set -u
+set -uo pipefail
 umask 022
 ROOT=''
 ((EUID == 0)) && PATH=/usr/bin || ROOT=${STEAM_SESSION_ROOT:?fast-gamescope runs as root}

@@ -1,4 +1,4 @@
-#!/bin/bash
+# shellcheck shell=bash
 # What installer.sh and uninstaller.sh share: whose computer it is, and which files
 # are ours. Sourced, not run.
 #
@@ -6,30 +6,29 @@
 # and never turns into a removal of / or a folder of the system.
 
 # shellcheck source=usr/lib/steam-session/paths.sh
-. "${BASH_SOURCE[0]%/*}/paths.sh" || exit 1
+. "${BASH_SOURCE[0]%/*}/paths.sh" || return 1
 
-# Never empty, for the same reason.
-ROOT=/
-if ((EUID != 0)); then
-    # The tests run them as a normal user, against a folder in place of /.
-    ROOT=${STEAM_SESSION_ROOT:-}
+# shellcheck disable=SC2034 # Read by the scripts that source this file.
+ICON=usr/share/applications/steam-session-return.desktop
+
+# Sets ROOT, which is never empty, for the same reason. In it, STATE is what the
+# installer keeps, and LIST names each file we installed, with its checksum.
+find_root() {
+    ROOT=/
+    if ((EUID == 0)); then
+        # Not the caller's, which can name programs that are not the system's.
+        export PATH=/usr/bin
+    else
+        # The tests run them as a normal user, against a folder in place of /.
+        ROOT=${STEAM_SESSION_ROOT:-}
+    fi
     if [[ -z $ROOT ]]; then
         echo "Run it with: sudo $0" >&2
         exit 1
     fi
-fi
-STATE=${ROOT%/}/$STATE_FOLDER
-# Each file we installed, with its checksum.
-LIST=$STATE/installed
-# Read by the scripts that source this file.
-# shellcheck disable=SC2034
-ICON=usr/share/applications/steam-session-return.desktop
-# The login manager reads the one allowed login through this link. What it points to
-# is in memory, so a login never outlasts a restart.
-# shellcheck disable=SC2034
-LINK=etc/plasmalogin.conf.d/zz-steam-session.conf
-# shellcheck disable=SC2034
-LINK_TO=/run/steam-session/login.conf
+    STATE=${ROOT%/}/$STATE_FOLDER
+    LIST=$STATE/installed
+}
 
 # Whether a line of the list is a place we install to. Nothing else is ever touched.
 is_our_place() { [[ $1 =~ ^(usr|etc)/[A-Za-z0-9/._-]+$ && $1 != *..* && $1 != */ ]]; }

@@ -63,7 +63,7 @@ It is made for this setup, and tested on no other. For another distribution, gra
 | Go back to Steam | The Return to Gaming Mode icon |
 | Change the screen, size, or refresh rate | Edit `~/.config/steam-session/settings.conf` |
 | Check that all is well, such as after an update | `steam-session-check` |
-| Update | `git -C ~/steam-session pull`, then run the installer again |
+| Update | `git -C ~/steam-session pull`, then [look](#is-switching-without-a-password-safe), and run the installer again |
 | Remove it | `sudo ~/steam-session/uninstaller.sh`, with `--purge` to remove your settings and logs too |
 
 The settings file has these four, each with a note on what it does:
@@ -120,6 +120,12 @@ A switch allows one login, to your own account, at the moment you ask for it.
 - It is taken back once you are in, or after 60 seconds.
 - It is kept in memory only, so a restart or a power cut always ends it.
 - Only someone at an open session of yours can ask for it. So lock Plasma when you leave, and know that anyone at an open Steam session can reach your desktop.
+
+The installer runs with `sudo` from your own folder, so a program of yours could change it first. Before you run it, this should print nothing:
+
+```bash
+git -C ~/steam-session status --short
+```
 
 How it works is in [the architecture](docs/session/architecture.md#switching), and what it protects against is in [the threat model](docs/session/threat-model.md).
 
