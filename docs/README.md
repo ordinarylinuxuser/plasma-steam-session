@@ -39,6 +39,7 @@ The workflow kit's docs, synced by `npx wf docs sync`:
 | [workflow/tools.md](workflow/tools.md) | Every outside program the workflow and the project need, why, what breaks without it, and what an agent does when one is missing. |
 | [workflow/writing-docs.md](workflow/writing-docs.md) | Story and flow formats, IDs, table cells, and the files a new area gets. |
 | [workflow/config.md](workflow/config.md) | Every setting in .workflow/config.json: what it does, its default, and why. Generated from the kit. |
+| [workflow/languages/shell.md](workflow/languages/shell.md) | Shell standards: the rules that sharpen the generic ones, for the files review.languages names. |
 <!-- /wf:index workflow -->
 
 ## Logs

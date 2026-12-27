@@ -48,6 +48,16 @@
           "run": "osv-scanner scan source --format json --output $SCAN/osv.json ."
         }
       ]
+    },
+    "languages": {
+      "shell": [
+        "**/*.sh",
+        "usr/bin/*",
+        "usr/bin/steamos-polkit-helpers/*",
+        "usr/lib/steam-session/fast-gamescope",
+        "usr/lib/steam-session/login-once",
+        "usr/lib/steam-session/update-notice"
+      ]
     }
   },
   "stories": {
