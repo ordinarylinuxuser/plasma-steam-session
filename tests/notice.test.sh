@@ -2,7 +2,7 @@
 # Tests of the notice after an update that broke something (SES-14).
 # shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
 # shellcheck source=tests/testing.sh
-. "$(dirname "$0")/testing.sh"
+. "$(dirname "$0")/testing.sh" || exit 1
 
 # A computer where the check says what is in $HOME/says, and Plasma shows notices.
 ready() {

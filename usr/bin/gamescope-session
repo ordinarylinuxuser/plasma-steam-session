@@ -7,6 +7,8 @@
 
 # shellcheck source=usr/lib/steam-session/setup.sh
 . "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 0
+# Not -e or -u: they would end the session with an error, against the above.
+set -o pipefail
 
 # A session that ends sooner than this, in seconds, did not really start.
 SHORT=60
@@ -20,7 +22,12 @@ MOST_LOG=20000000
 CLOSING=75
 LOG=''
 # steamos-session-select leaves its note here when Steam asks for the desktop.
-NOTE=${XDG_RUNTIME_DIR:-/run/user/$UID}/steam-session-next
+NOTE=${XDG_RUNTIME_DIR:-/run/user/$UID}/$SWITCH_NOTE
+# What the functions below share: the Gamescope to run and its options, the code it
+# ended with, and the jobs that write the log and keep a copy of it.
+GAMESCOPE='' ARGS=() CODE=0 READER='' KEEPER=''
+# What the message offers, in place of only going back, and the key that was pressed.
+OFFER='' KEY=''
 
 log() { printf '%s %s\n' "$(date +%T)" "$*" >>"$LOG"; }
 

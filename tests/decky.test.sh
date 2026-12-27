@@ -2,7 +2,7 @@
 # Tests of naming the program that keeps Decky Loader from Steam (SES-12).
 # shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
 # shellcheck source=tests/testing.sh
-. "$(dirname "$0")/testing.sh"
+. "$(dirname "$0")/testing.sh" || exit 1
 
 # A computer with Decky Loader, and what listens on each port, as ss prints it.
 decky() { # decky <line for 8080> <line for 1337>
@@ -48,6 +48,10 @@ decky "$(line 127.0.0.1:8080)" "$DECKY"
 verify
 check "SES-12.2 with no name, it says how to see it" has "$ABOUT" "sudo ss -ltnp 'sport = :8080'"
 decky "$STEAM" "$DECKY"
+stub ss "exit 1"
+verify
+check "ERR-013 a port that cannot be seen is not called fine" has "$ABOUT" "What uses port 8080 cannot be seen"
+decky "$STEAM" "$DECKY"
 stub systemctl 'exit 3'
 verify
 check "SES-12.2 so does a stranger on Decky's port" has "$ABOUT" "sudo ss -ltnp 'sport = :1337'"
@@ -63,7 +67,7 @@ decky "" ""
 verify
 check "SES-12.3 with nothing running, all is well" has "$ABOUT" "OK Decky Loader"
 decky "$(line '*:8080' 'users:(("syncthing",pid=9,fd=6))')" ""
-rm -r "$HOME/homebrew"
+rm -r "${HOME:?}/homebrew"
 verify
 check "SES-12.4 without Decky, it says nothing" equal "$ABOUT" ""
 

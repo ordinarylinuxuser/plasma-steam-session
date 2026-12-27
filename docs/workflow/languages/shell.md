@@ -72,6 +72,9 @@ Each review pass reads only its own section here, and only for the files `review
 Rules this project adds for its shell code. One here never repeats a kit rule's ID.
 
 <!-- wf:local shell -->
+- **The session sets only `pipefail`.** `gamescope-session` must always end with 0, or the login screen never comes back, and `-e` or `-u` could end it with an error. `steam-session-check` sets none, so that one check that fails does not stop the others.
+- **The tests set no failure options.** `check` counts a failure, and the run goes on. Their stand-ins are scripts in single quotes, so SC2016 is off for a whole test file.
+- **`login-once` sources nothing.** It names its files itself, so that taking a login away works even when another file of ours is missing. A test holds the names to `paths.sh`.
 <!-- /wf:local shell -->
 
 ## Sources

@@ -18,7 +18,7 @@ This area has no database: it stores nothing but the small files below, and only
 | `~/.local/state/steam-session/gamescope.before` | The last Gamescope that ran for more than a minute | Until a newer one has, or uninstalled |
 | `~/.local/state/steam-session/use-gamescope-before` | That the owner went back to it, and the checksum of the one that crashed | Until Arch updates Gamescope |
 | `~/.local/state/steam-session/update-checked` | Which update was checked last, and what was wrong then | Until uninstalled |
-| `~/.local/state/steam-session/last-switch-failed` | Why the last Return to Gaming Mode needed a password | Until one works |
+| `~/.local/state/steam-session/last-switch-failed` | Why the last Return to Gaming Mode needed a password | Until one works, or uninstalled |
 | `/etc/plasmalogin.conf.d/zz-steam-session.conf` | A link to the next one, for the login manager | Until uninstalled |
 | `/run/steam-session/login.conf` | Empty, or the one login allowed | Empty again within 60 seconds, and at each restart |
 | `/run/steam-session/request` | Who asked for a login, and to what | Until the service has read it |

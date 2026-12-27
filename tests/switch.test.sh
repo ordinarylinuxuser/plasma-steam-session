@@ -3,7 +3,7 @@
 # at the login screen that comes back after it (SES-01, SES-02).
 # shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
 # shellcheck source=tests/testing.sh
-. "$(dirname "$0")/testing.sh"
+. "$(dirname "$0")/testing.sh" || exit 1
 # Runs login-once as pkexec does, for CALLER, or for me.
 once() { run env PKEXEC_UID="${CALLER-$me}" bash "$BOX/usr/lib/steam-session/login-once" "$@"; }
 me=$(id -u) name=$(id -un)
@@ -12,6 +12,7 @@ me=$(id -u) name=$(id -un)
 computer
 stub gamescope 'bash "$STEAM_SESSION_ROOT/usr/bin/steamos-session-select" plasma'
 run bash "$BOX/usr/bin/gamescope-session"
+check "MOD-010 login-once names the same files as paths.sh" grep -qF "$(bash -c '. "$1"; echo "LINK=\$ROOT/$LOGIN_LINK"' - "$REPO/usr/lib/steam-session/paths.sh")" "$REPO/usr/lib/steam-session/login-once"
 check "SES-02.1 Switch to Desktop closes Steam" grep -q '^steam -shutdown' "$HOME/called"
 check "SES-02.1 the next login is Plasma, for me" equal "$(<"$LOGIN")" "[Autologin]
 User=$name
@@ -22,6 +23,9 @@ check "SES-02.1 the note is used up" test ! -e "$XDG_RUNTIME_DIR/steam-session-n
 check "a switch shows no message" equal "$OUT" ""
 check "a switch is not an error" equal "$CODE" 0
 
+computer
+run env XDG_RUNTIME_DIR="$BOX/not-there" bash "$BOX/usr/bin/steamos-session-select" plasma
+check "ERR-014 with no place for the note, Steam stays open" test "$CODE" = 1 -a ! -e "$HOME/called"
 computer
 stub gamescope 'bash "$STEAM_SESSION_ROOT/usr/bin/steamos-session-select"; exit 139'
 run bash "$BOX/usr/bin/gamescope-session"
@@ -105,6 +109,7 @@ echo "1 plasma" >"$BOX/run/steam-session/request" && chmod 666 "$BOX/run/steam-s
 check "SEC-008 only root can change who the login is for" equal "$(<"$HOME/mode")" 600
 unit=$(<"$REPO/usr/lib/systemd/system/steam-session-login.service")
 check "SES-02.2 systemd clears it however the service ends" has "$unit" "ExecStopPost=/usr/lib/steam-session/login-once clear"
+check "SEC-010 systemd ends it, should it hang" has "$unit" "RuntimeMaxSec=62"
 check "the caller hears back only once it is ready" has "$unit" "Type=notify"
 
 computer
@@ -112,7 +117,7 @@ echo '[Autologin]' >"$LOGIN"
 bash "$BOX/usr/lib/steam-session/login-once" clear
 check "SES-01.1 a start of the login manager takes it back" test ! -s "$LOGIN"
 check "SES-01.1 it does so before it starts" grep -q '^ExecStartPre=-/usr/lib/steam-session/login-once clear' "$REPO/usr/lib/systemd/system/plasmalogin.service.d/steam-session.conf"
-rm -r "$BOX/run/steam-session"
+rm -r "${BOX:?}/run/steam-session"
 bash "$BOX/usr/lib/steam-session/login-once" clear
 check "SES-01.1 after a restart it makes the empty file" test -f "$LOGIN"
 
@@ -173,12 +178,19 @@ check "SES-03.3 and leaves no note" test ! -e "$XDG_RUNTIME_DIR/steam-session-ne
 run bash "$BOX/etc/xdg/plasma-workspace/shutdown/steam-session-return.sh"
 check "SES-03.3 so a normal logout later asks for a password" equal "$(<"$LOGIN")" ""
 computer
+sed -i 's/^PATIENCE=600$/PATIENCE=1/' "$BOX/usr/bin/steam-session-return"
+stub busctl 'exit 0'
+stub kdialog 'echo "$*" >"$HOME/window"'
+run bash "$BOX/usr/bin/steam-session-return"
+check "PERF-005 a logout that hangs ends the wait, and a window says so" has "$(cat "$HOME/window")" "did not finish logging out"
+check "PERF-005 and leaves no note" test ! -e "$XDG_RUNTIME_DIR/steam-session-next"
+computer
 stub busctl 'exit 1'
 stub kdialog 'echo "$*" >"$HOME/window"'
 run bash "$BOX/usr/bin/steam-session-return"
 check "outside Plasma, a window says why" has "$(<"$HOME/window")" "works only in Plasma"
 computer
-rm -r "$BOX/run/steam-session"
+rm -r "${BOX:?}/run/steam-session"
 stub kdialog 'echo "$*" >"$HOME/window"'
 stub busctl 'touch "$HOME/logged-out"'
 run bash "$BOX/usr/bin/steam-session-return"

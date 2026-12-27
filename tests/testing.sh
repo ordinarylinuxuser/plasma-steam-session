@@ -1,13 +1,17 @@
-#!/bin/bash
-# shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
+# shellcheck shell=bash disable=SC2016 # The stand-ins' bodies expand when they run.
 # shellcheck disable=SC2034 # OUT and CODE are read by the tests.
 # Shared by the tests: a throwaway computer in a folder, with stand-ins for the
 # programs the scripts call. Nothing outside that folder is read or changed.
 # Source it, call `computer`, then `run` a script and `check` what it did.
 
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-WORK=$(mktemp -d)
-trap 'rm -rf -- "$WORK"' EXIT
+# Without a folder of their own, the tests would act on this computer. As root, the
+# scripts take / for the computer to work on, whatever the tests say.
+no_tests() { echo "No tests were run: $1" >&2; exit 1; }
+((EUID != 0)) || no_tests "run them as yourself, not as root."
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd) || no_tests "the repo cannot be read."
+WORK=$(mktemp -d) && [[ -d $WORK ]] || no_tests "there is no temporary folder."
+trap 'rm -rf -- "${WORK:?}"' EXIT
+export HOME=$WORK
 REAL_PATH=$PATH
 PASSED=0 FAILED=0
 
@@ -30,8 +34,8 @@ SERVICE='if [[ $* == "restart steam-session-login.service" ]]; then
 
 # A fresh computer: the repo's files in place, an AMD card, and two screens.
 computer() {
-    BOX=$(mktemp -d "$WORK/box.XXXXXX")
-    export HOME=$BOX/home/ken STEAM_SESSION_ROOT=$BOX XDG_RUNTIME_DIR=$BOX/run/user/1000
+    BOX=$(mktemp -d "${WORK:?}/box.XXXXXX") && [[ -d $BOX ]] || no_tests "there is no temporary folder."
+    export HOME=$BOX/home/tester STEAM_SESSION_ROOT=$BOX XDG_RUNTIME_DIR=$BOX/run/user/1000
     unset PKEXEC_UID
     export STEAM_SESSION_READING_TIME=0.2
     mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$BOX/stubs" "$BOX/usr/share/vulkan/icd.d"
@@ -60,7 +64,7 @@ computer() {
     sed -i 's/^WAIT=60$/WAIT=2/' "$BOX/usr/lib/steam-session/login-once"
     session 2 "$(id -u)" user seat0
     stub loginctl 'cd "$STEAM_SESSION_ROOT/sessions" || exit 1
-        if [[ $1 == list-sessions ]]; then for s in *; do echo "$s 1000 ken seat0 1 user tty1 no -"; done
+        if [[ $1 == list-sessions ]]; then for s in *; do echo "$s 1000 tester seat0 1 user tty1 no -"; done
         else cat "$2"; fi'
     touch "$BOX/usr/share/wayland-sessions/plasma.desktop"
     # Records its arguments, and ends at once, which these tests let pass.

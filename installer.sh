@@ -5,47 +5,55 @@
 # It changes nothing until every check has passed. If a step fails after that, it
 # puts back what was there. It never installs packages.
 
-set -u
+set -uo pipefail
 umask 022
+if (($#)); then
+    echo "This installs or updates the Steam session, and takes no options: sudo $0" >&2
+    exit 1
+fi
+((EUID == 0)) && export PATH=/usr/bin
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || exit 1
-if [[ ! -r $HERE/usr/lib/steam-session/files.sh ]]; then
+if [[ ! -r $HERE/usr/lib/steam-session/files.sh || ! -d $HERE/etc ]]; then
     echo "Files are missing next to the installer. Download the whole repository, not only this script." >&2
     exit 1
 fi
 # shellcheck source=usr/lib/steam-session/files.sh
-. "$HERE/usr/lib/steam-session/files.sh"
+. "$HERE/usr/lib/steam-session/files.sh" || exit 1
 
+# Once there is something to undo, the exit does that.
 fail() {
     echo "Stopped: $*" >&2
-    [[ -n ${UNDO:-} ]] && undo
     exit 1
 }
 
 # --- Checks, which change nothing ------------------------------------------
 
+find_root
 find_owner
 command -v pacman >/dev/null || fail "this needs Arch, and there is no pacman."
 missing=$(pacman -T gamescope steam vulkan-radeon lib32-vulkan-radeon plasma-login-manager polkit)
+code=$?
 if [[ -n $missing ]]; then
     echo "These packages are needed first. Nothing was changed. Install them with:" >&2
     echo "    sudo pacman -S ${missing//$'\n'/ }" >&2
     exit 1
 fi
+((code == 0)) || fail "pacman cannot say which packages there are."
 
-mapfile -t FILES < <(cd "$HERE" && find usr etc -type f | sort)
+mapfile -d '' -t FILES < <(cd "$HERE" && find usr etc -type f -print0 | sort -z)
+wait "$!" || fail "the files next to the installer cannot all be read. Download the whole repository again."
 for file in "${FILES[@]}"; do
-    is_our_place "$file" || fail "the file name $file cannot be used."
+    is_our_place "$file" || fail "the file name $(printf '%q' "$file") cannot be used."
 done
 
 # --- What was there, to go back to ------------------------------------------
 
-UNDO=$(mktemp -d) || fail "there is no room for a temporary folder."
-trap 'fail "it was interrupted."' INT TERM HUP
 TOUCHED=() NEW_FOLDERS=()
 # "yes" once there is a whole copy of STATE to go back to, or there was none.
 STATE_COPIED=no
 
 # Puts everything back as it was before this run.
+# shellcheck disable=SC2329 # The trap below calls it.
 undo() {
     local file n whole=yes
     trap '' INT TERM HUP
@@ -62,13 +70,12 @@ undo() {
         fi
     done
     if [[ $STATE_COPIED == yes ]]; then
-        # Copied beside it first, so that the folder is never lost.
+        # Copied beside it first, so that the folder is never lost. An undo that was
+        # stopped can have left a copy there.
         if [[ ! -d $UNDO/state ]]; then
-            rm -rf -- "${STATE:?}"
-        elif cp -a -- "$UNDO/state" "$STATE.back"; then
-            rm -rf -- "${STATE:?}"
-            mv -T -- "$STATE.back" "$STATE"
-        else
+            rm -rf -- "${STATE:?}" || whole=no
+        elif ! { rm -rf -- "${STATE:?}.back" && cp -a -- "$UNDO/state" "$STATE.back" &&
+            rm -rf -- "${STATE:?}" && mv -T -- "$STATE.back" "$STATE"; }; then
             echo "Could not put back $STATE. It is in $UNDO/state." >&2
             whole=no
         fi
@@ -77,13 +84,18 @@ undo() {
     systemctl daemon-reload
     [[ $whole == yes ]] && rm -rf -- "${UNDO:?}"
 }
+UNDO=$(mktemp -d) || fail "there is no room for a temporary folder."
+# However this ends before the last step, what was there comes back.
+trap undo EXIT
+trap 'fail "it was interrupted."' INT TERM HUP
 
-# Makes a folder and those above it, and remembers the new ones.
+# Makes a folder and those above it. The new ones are written down first, so that the
+# uninstaller knows them after a power cut.
 make_folder() {
     local folder=$1
     [[ -d $ROOT/$folder ]] && return
     [[ $folder == */* ]] && { make_folder "${folder%/*}" || return; }
-    mkdir -- "$ROOT/$folder" && NEW_FOLDERS+=("$folder")
+    printf '%s\n' "$folder" >>"$STATE/folders" && mkdir -- "$ROOT/$folder" && NEW_FOLDERS+=("$folder")
 }
 
 # Copies a file to go back to, if this run fails.
@@ -94,7 +106,7 @@ if [[ -d $STATE ]]; then
 fi
 STATE_COPIED=yes
 mkdir -p "$STATE/backup" "$STATE/kept" || fail "cannot write to $STATE."
-[[ -e $STATE/first-install ]] || date +%s >"$STATE/first-install"
+[[ -e $STATE/first-install ]] || date +%s >"$STATE/first-install" || fail "cannot write to $STATE."
 
 for file in "${FILES[@]}"; do
     [[ -e $ROOT/$file || -L $ROOT/$file ]] || continue
@@ -151,15 +163,12 @@ while IFS= read -r file; do
 done <<<"$old_list"
 
 # The link to the one allowed login.
-if [[ -e $ROOT/$LINK || -L $ROOT/$LINK ]]; then
-    remember "$LINK" || fail "cannot copy /$LINK."
+if [[ -e $ROOT/$LOGIN_LINK || -L $ROOT/$LOGIN_LINK ]]; then
+    remember "$LOGIN_LINK" || fail "cannot copy /$LOGIN_LINK."
 fi
-TOUCHED+=("$LINK")
-make_folder "${LINK%/*}" || fail "cannot make the folder of /$LINK."
-ln -sfT -- "$LINK_TO" "$ROOT/$LINK" || fail "cannot make /$LINK."
-if ((${#NEW_FOLDERS[@]})); then
-    printf '%s\n' "${NEW_FOLDERS[@]}" >>"$STATE/folders" || fail "cannot write $STATE/folders."
-fi
+TOUCHED+=("$LOGIN_LINK")
+make_folder "${LOGIN_LINK%/*}" || fail "cannot make the folder of /$LOGIN_LINK."
+ln -sfT -- "/$LOGIN_FILE" "$ROOT/$LOGIN_LINK" || fail "cannot make /$LOGIN_LINK."
 
 # The session works without this copy, so a failure here is only told.
 if [[ -e $ROOT/$FAST_GAMESCOPE ]]; then
@@ -175,7 +184,8 @@ systemctl daemon-reload || fail "systemd did not take the new files."
 
 # The screen settings of the script from before go into the settings file.
 settings=$OWNER_HOME/.config/steam-session/settings.conf
-if [[ ! -e $settings ]]; then
+# An empty file is one that a full disk left.
+if [[ ! -e $settings || (-f $settings && ! -s $settings) ]]; then
     before=$STATE/kept/usr/bin/gamescope-session
     new=$(<"$HERE/usr/lib/steam-session/settings.default")
     if [[ -r $before ]]; then
@@ -184,8 +194,9 @@ if [[ ! -e $settings ]]; then
             [[ -n $value ]] && new=$(awk -v key="${pair%%:*}" -v value="$value" -F= '$1 == key { $0 = key "=" value } 1' <<<"$new")
         done
     fi
+    # Written beside it, then moved, so that there is never half a file.
     # shellcheck disable=SC2016 # The owner's shell expands it.
-    as_owner bash -c 'mkdir -p "${1%/*}" && cat >"$1"' - "$settings" <<<"$new" || fail "cannot write $settings."
+    as_owner bash -c 'mkdir -p "${1%/*}" && cat >"$1.$2" && mv -fT -- "$1.$2" "$1"' - "$settings" "$UNFINISHED" <<<"$new" || fail "cannot write $settings."
     echo "Your screen settings are in $settings"
 fi
 # shellcheck disable=SC2016 # The owner's shell expands it.
@@ -197,7 +208,7 @@ as_owner systemctl --user daemon-reload 2>/dev/null
 as_owner systemctl --user is-active --quiet plasma-workspace.target 2>/dev/null &&
     as_owner systemctl --user restart steam-session-notice.path
 
-trap - INT TERM HUP
+trap - EXIT INT TERM HUP
 rm -rf -- "${UNDO:?}"
 echo "Installed. Checking the setup:"
 echo

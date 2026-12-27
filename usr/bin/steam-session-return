@@ -3,7 +3,12 @@
 # log out. Plasma runs the switch, in etc/xdg/plasma-workspace/shutdown/, only
 # once the logout can no longer be cancelled.
 
-note=${XDG_RUNTIME_DIR:?}/steam-session-next
+set -uo pipefail
+# shellcheck source=usr/lib/steam-session/paths.sh
+. "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/paths.sh" || exit 1
+note=${XDG_RUNTIME_DIR:?}/$SWITCH_NOTE
+# How long Plasma gets to log out, in seconds. It waits for the owner to save work.
+PATIENCE=600
 
 # An icon has no terminal, so the reason goes in a window.
 stop() {
@@ -13,12 +18,17 @@ stop() {
     exit 1
 }
 
-[[ -e ${STEAM_SESSION_ROOT:-}/run/steam-session/login.conf ]] ||
+[[ -e ${STEAM_SESSION_ROOT:-}/$LOGIN_FILE ]] ||
     stop "The switch is not ready. Restart the computer once. If that does not help, run this in a terminal: steam-session-check"
 echo steam >"$note" || stop "The switch could not leave its note in $note."
 busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout ||
     stop "Plasma did not answer, so there is no switch. This works only in Plasma."
 # Plasma's logout service leaves when the logout is done or cancelled. A note that
 # is still there then was cancelled, and must not turn a later logout into a switch.
-while busctl --user status org.kde.Shutdown >/dev/null 2>&1; do sleep 0.5; done
+SECONDS=0
+while busctl --user status org.kde.Shutdown >/dev/null 2>&1; do
+    ((SECONDS < PATIENCE)) ||
+        stop "Plasma did not finish logging out in $((PATIENCE / 60)) minutes, so the switch is off. Your next login asks for a password."
+    sleep 0.5
+done
 rm -f "$note"

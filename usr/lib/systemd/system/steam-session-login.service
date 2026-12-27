@@ -8,4 +8,6 @@ ExecStart=/usr/lib/steam-session/login-once hold
 # However it ends, the login screen asks for a password again.
 ExecStopPost=/usr/lib/steam-session/login-once clear
 TimeoutStartSec=10
+# login-once ends by itself after 60 seconds. This is for when it cannot.
+RuntimeMaxSec=62
 TimeoutStopSec=5

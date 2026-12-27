@@ -2,12 +2,12 @@
 # Tests of installing and updating (SES-10), checking (SES-09), and removing (SES-11).
 # shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
 # shellcheck source=tests/testing.sh
-. "$(dirname "$0")/testing.sh"
+. "$(dirname "$0")/testing.sh" || exit 1
 
 # A computer without the session, and a copy of the repo to install from.
 bare() {
     computer
-    SOURCE=$BOX/home/ken/repo
+    SOURCE=$HOME/repo
     mkdir -p "$SOURCE" && mv "$BOX/usr" "$BOX/box-usr"
     cp -R "$REPO/usr" "$REPO/etc" "$REPO/installer.sh" "$REPO/uninstaller.sh" "$SOURCE/"
     mkdir -p "$BOX/usr/bin" "$BOX/usr/lib" "$BOX/usr/share/vulkan/icd.d" "$BOX/usr/share/wayland-sessions" "$BOX/var/lib" "$HOME/Desktop"
@@ -16,6 +16,7 @@ bare() {
     : >"$BOX/usr/share/wayland-sessions/plasma.desktop"
     mv "$BOX/box-usr" "$WORK/spare.$RANDOM$RANDOM"
     rm "$LINK" && rmdir "${LINK%/*}"
+    rm -r "${BOX:?}/etc/pacman.d" "${BOX:?}/etc/xdg"
     rm "$LOGIN" && rmdir "${LOGIN%/*}"
     STATE=$BOX/var/lib/steam-session
     mkdir -p "$HOME/.local/share/Steam/ubuntu12_32" "$HOME/.local/share/Steam/steamapps"
@@ -77,7 +78,7 @@ check "SES-11.5 again, there is nothing to remove" has "$OUT" "nothing to remove
 check "SES-11.5 which is no error" equal "$CODE" 0
 install
 mkdir -p "$HOME/.local/state/steam-session"
-touch "$HOME/.local/state/steam-session/"{gamescope.before,use-gamescope-before,update-checked,session-1.log}
+touch "$HOME/.local/state/steam-session/"{gamescope.before,use-gamescope-before,update-checked,last-switch-failed,session-1.log}
 touch "$STATE/updated"
 check "without Plasma running, nothing waits for updates yet" lacks "$(<"$HOME/called")" "restart steam-session-notice.path"
 stub systemctl 'echo "systemctl $*" >>"$HOME/called"'
@@ -171,6 +172,65 @@ mv "$SOURCE/usr" "$BOX/elsewhere"
 install
 check "with only the script, it says what to download" has "$OUT" "Download the whole repository"
 
+bare
+install
+before=$(picture)
+rm -r "${SOURCE:?}/etc"
+install
+check "ERR-012 a download without etc is refused" has "$CODE $OUT" "1 Files are missing next to the installer"
+check "ERR-012 and nothing is changed" equal "$(picture)" "$before"
+cp -R "$REPO/etc" "$SOURCE/"
+stub find 'PATH=/usr/bin find "$@"; exit 1'
+install
+check "ERR-012 a download that cannot all be read is refused" has "$CODE $OUT" "1 Stopped: the files next to the installer cannot all be read"
+check "ERR-012 and changes nothing either" equal "$(picture)" "$before"
+rm "$BOX/stubs/find"
+touch "$SOURCE/usr/bin/"$'a\033[2Jb'
+install
+check "SEC-011 a refused name is told without its codes" has "$OUT" 'cannot be used'
+check "SEC-011 and no code reaches the terminal" lacks "$OUT" $'\033'
+rm "$SOURCE/usr/bin/"*$'\033'*
+stub pacman 'exit 1'
+install
+check "ERR-014 a pacman that fails is told" has "$OUT" "pacman cannot say which packages there are"
+run "$SOURCE/installer.sh" --help
+check "ERR-018 a word it does not know installs nothing" has "$CODE $OUT" "1 This installs or updates the Steam session, and takes no options"
+run "$SOURCE/uninstaller.sh" --purge more
+check "ERR-018 nor does the uninstaller take two" has "$CODE $OUT" "1 Say nothing, or --purge"
+check "ERR-018 and nothing is changed" equal "$(picture)" "$before"
+
+broken "ERR-017 it ends by a mistake of ours" 'sed -i "s/^systemctl daemon-reload || fail.*/echo \"Stopped: \$no_such_value\"/" "$SOURCE/installer.sh"; stub systemctl "echo Stopped:"'
+# Killed outright, so that nothing is undone, and then run again.
+bare
+before=$(picture)
+stub mv '[[ $* == *steamos-session-select* ]] && { kill -KILL $PPID; sleep 0.2; }; exec /usr/bin/mv "$@"'
+install
+rm "$BOX/stubs/mv"
+install
+check "ERR-016 after a power cut, a second run installs" equal "$CODE" 0
+remove
+check "ERR-016 and removing leaves none of its folders" equal "$(picture)" "$before"
+bare
+install
+before=$(picture)
+mkdir "$STATE.back" && echo old >"$STATE.back/installed"
+stub systemctl '[[ $1 != daemon-reload ]]'
+install
+check "ERR-016 a copy that an undo left does not get in the way" equal "$(picture)" "$before"
+bare
+mkdir -p "$HOME/.config/steam-session" && : >"$HOME/.config/steam-session/settings.conf"
+install
+check "ERR-015 an empty settings file is made again" grep -q '^SCREEN=' "$HOME/.config/steam-session/settings.conf"
+bare
+install
+echo '# my change' >>"$BOX/usr/bin/steamos-update"
+stub cp 'exit 1'
+remove
+check "ERR-011 a changed script that cannot be copied is left" grep -q 'my change' "$BOX/usr/bin/steamos-update"
+check "ERR-011 and it says so" has "$OUT" "You had changed /usr/bin/steamos-update, and it could not be copied"
+check "ERR-011 and ends with an error" equal "$CODE" 1
+PATH=$REAL_PATH
+
 broken "ERR-004 a late step fails" 'rm "$HOME/.config/steam-session/settings.conf"; chmod 500 "$HOME/.config/steam-session"'
 chmod 700 "$HOME/.config/steam-session"
 bare
@@ -225,13 +285,13 @@ check "not as root and with no test folder, it asks for sudo" has "$(env -u STEA
 # --- The check ------------------------------------------------------------
 bare
 install
-before=$(cd "$BOX" && find . -path ./home/ken/called -prune -o -type f -printf '%p %T@\n' | sort)
+before=$(cd "$BOX" && find . -path ./home/tester/called -prune -o -type f -printf '%p %T@\n' | sort)
 verify
 check "SES-09.1 all is well" equal "$CODE" 0
 for part in "Gamescope and Steam" "Graphics driver" "Screen settings" "Login manager" "Installed files" "What Steam looks for"; do
     check "SES-09.1 it checks: $part" has "$OUT" "OK $part"
 done
-check "SES-09.3 it changes nothing" equal "$(cd "$BOX" && find . -path ./home/ken/called -prune -o -type f -printf '%p %T@\n' | sort)" "$before"
+check "SES-09.3 it changes nothing" equal "$(cd "$BOX" && find . -path ./home/tester/called -prune -o -type f -printf '%p %T@\n' | sort)" "$before"
 faulty() { # faulty <what> <how it breaks> <what it says>
     bare
     install
@@ -241,6 +301,7 @@ faulty() { # faulty <what> <how it breaks> <what it says>
     check "SES-09 $1 ends with 1" equal "$CODE" 1
 }
 faulty "a driver that does not load" 'stub ldd "echo \"libdisplay-info.so.3 => not found\""' "missing file: libdisplay-info.so.3"
+faulty "a driver file that is damaged" 'stub ldd "echo \"not a dynamic executable\" >&2; exit 1"' "libvulkan_radeon.so is damaged"
 faulty "a bad setting" 'echo WIDTH=big >>"$HOME/.config/steam-session/settings.conf"' 'WIDTH in the settings is "big"'
 faulty "codes in a setting" 'printf "SCREEN=\\033[2Jfake\\n" >>"$HOME/.config/steam-session/settings.conf"' "SCREEN in the settings is"
 check "SEC-003 and its codes do not reach the terminal" lacks "$OUT" $'\033'
@@ -260,6 +321,7 @@ check "SES-05.5 the check tells when the copy is gone" has "$OUT" "runs at norma
 check "which is no error" equal "$CODE" 0
 faulty "a login manager with no link" 'rm "$LINK"' "zz-steam-session.conf is missing"
 faulty "a missing file" 'rm "$BOX/usr/bin/steamos-update"' "/usr/bin/steamos-update is missing"
+faulty "two changed files" 'echo x | tee -a "$BOX/usr/bin/steamos-update" >>"$BOX/usr/bin/steam-session-return"' "/usr/bin/steamos-update was changed since it was installed. The installer puts it right. WRONG Installed files: /usr/bin/steam-session-return was changed"
 faulty "a changed file" 'echo x >>"$BOX/usr/bin/steamos-update"' "/usr/bin/steamos-update was changed"
 faulty "another login screen" 'stub systemctl "echo sddm.service"' "not Plasma Login Manager"
 faulty "a login left behind" 'echo "[Autologin]" >"$LOGIN"' "without a password was left behind"

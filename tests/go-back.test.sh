@@ -2,7 +2,7 @@
 # Tests of going back to the Gamescope that worked before a bad update (SES-13).
 # shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
 # shellcheck source=tests/testing.sh
-. "$(dirname "$0")/testing.sh"
+. "$(dirname "$0")/testing.sh" || exit 1
 start() { run bash "$BOX/usr/bin/gamescope-session"; }
 
 # Starts on a text screen, presses a key once the message shows, and gives what showed.

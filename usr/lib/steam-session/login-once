@@ -9,8 +9,11 @@
 #
 # Only the service ever writes the login, so nothing its caller does can make the
 # login outlast the service. It is kept in /run, which a restart always empties.
+#
+# It names its files itself, and not from paths.sh: taking a login away must work
+# even when another file of ours is missing.
 
-set -u
+set -uo pipefail
 # pkexec passes on the caller's umask. Without this, the caller could open the
 # request to everyone, and name another person in it.
 umask 077
@@ -74,11 +77,11 @@ hold() {
         die "cannot write $LOGIN"
     systemd-notify --ready || die "systemd did not answer"
     while ((SECONDS < end)); do
-        for id in $(session_ids); do
+        while read -r id; do
             [[ $before == *" $id "* ]] && continue
             facts=" $(loginctl show-session "$id" -p User -p Class -p Seat 2>/dev/null | tr '\n' ' ')"
             [[ $facts == *" User=$uid "* && $facts == *" Class=user "* && $facts == *" Seat=seat0 "* ]] && return
-        done
+        done < <(session_ids)
         sleep 0.5
     done
 }

@@ -73,7 +73,7 @@ sequenceDiagram
 ```
 
 - **To the desktop.** Steam calls `steamos-session-select`, which leaves a note and closes Steam. The session finds the note after Gamescope has ended.
-- **To Steam.** The icon leaves a note and asks Plasma to log out. Plasma runs our script in `etc/xdg/plasma-workspace/shutdown/` only once nothing can cancel the logout any more. A cancelled logout removes the note.
+- **To Steam.** The icon leaves a note and asks Plasma to log out. Plasma runs our script in `etc/xdg/plasma-workspace/shutdown/` only once nothing can cancel the logout any more. A cancelled logout removes the note, and so does one that takes over 10 minutes.
 - **One owner.** Only `steam-session-login.service` writes the login. It clears it as soon as the new session is there, after 60 seconds, or when it is killed. Whoever asked can do nothing to make it last longer.
 - **In memory.** The login manager reads a link in `/etc`, and the login itself is in `/run`. A restart or a power cut always empties it.
 - **An empty file must exist.** The login manager lists its settings files once, at its start. So the first install needs a restart of the computer.

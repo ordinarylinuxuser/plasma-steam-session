@@ -2,10 +2,18 @@
 # Steam calls this for Switch to Desktop. It leaves a note and closes Steam, and
 # gamescope-session makes the switch once Steam has closed.
 
+set -uo pipefail
+# shellcheck source=usr/lib/steam-session/paths.sh
+. "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/paths.sh" || exit 1
+
 case ${1:-plasma} in
     gamescope) echo "This is the Steam session already." ;;
     *)
-        echo plasma >"${XDG_RUNTIME_DIR:?}/steam-session-next"
+        # Without the note there is no switch, so Steam stays open.
+        if ! echo plasma >"${XDG_RUNTIME_DIR:?}/$SWITCH_NOTE"; then
+            echo "There is no switch, since its note could not be written." >&2
+            exit 1
+        fi
         steam -shutdown
         ;;
 esac

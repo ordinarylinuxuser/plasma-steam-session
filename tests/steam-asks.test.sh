@@ -3,7 +3,7 @@
 # the answers to what it asks of SteamOS (SES-07).
 # shellcheck disable=SC2016 # The stand-ins' bodies expand when they run.
 # shellcheck source=tests/testing.sh
-. "$(dirname "$0")/testing.sh"
+. "$(dirname "$0")/testing.sh" || exit 1
 
 computer
 run bash "$BOX/usr/bin/gamescope-session"

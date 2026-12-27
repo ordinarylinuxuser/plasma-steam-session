@@ -1,12 +1,14 @@
 #!/bin/bash
 # Checks what the Steam session needs, such as after an Arch or Steam update. It
 # only reads, and needs no sudo. Ends with 1 when something is wrong.
+#
+# It sets no failure options, so that one check that fails does not stop the others.
 
 # shellcheck source=usr/lib/steam-session/setup.sh
 . "${STEAM_SESSION_ROOT:-}/usr/lib/steam-session/setup.sh" || exit 1
 STATE=$ROOT/$STATE_FOLDER
-LINK=$ROOT/etc/plasmalogin.conf.d/zz-steam-session.conf
-LOGIN=$ROOT/run/steam-session/login.conf
+LINK=$ROOT/$LOGIN_LINK
+LOGIN=$ROOT/$LOGIN_FILE
 STEAM=$HOME/.local/share/Steam
 ALL_WELL=yes
 
@@ -27,8 +29,8 @@ check_login_manager() {
         problem "The login screen is not Plasma Login Manager, so switching without a password does not work."
         return
     fi
-    [[ $(readlink -- "$LINK") == /run/steam-session/login.conf ]] ||
-        problem "Its settings file /etc/plasmalogin.conf.d/zz-steam-session.conf is missing. Run the installer again."
+    [[ $(readlink -- "$LINK") == "/$LOGIN_FILE" ]] ||
+        problem "Its settings file /$LOGIN_LINK is missing. Run the installer again."
     [[ -s $LOGIN ]] && ! systemctl is-active --quiet steam-session-login.service &&
         problem "A login without a password was left behind. Restart the computer to take it back."
     [[ $(systemctl show -p DropInPaths --value plasmalogin.service) == *steam-session.conf* ]] ||
@@ -44,7 +46,7 @@ check_login_manager() {
 }
 
 check_files() {
-    local sum file count=0
+    local sum file now there=() want=()
     if [[ ! -r $STATE/installed ]]; then
         problem "The list of installed files is missing. Run the installer again."
         return
@@ -52,11 +54,17 @@ check_files() {
     while read -r sum file; do
         if [[ ! -r $ROOT/$file ]]; then
             problem "/$file is missing. Run the installer again."
-        elif [[ $(sha256sum <"$ROOT/$file") != "$sum  -" ]]; then
-            problem "/$file was changed since it was installed. The installer puts it right."
+        else
+            there+=("$ROOT/$file") want+=("$sum  $ROOT/$file")
         fi
-        ((++count > 200)) && break
+        ((${#there[@]} >= 200)) && break
     done <"$STATE/installed"
+    ((${#there[@]})) || return
+    now=$'\n'$(sha256sum -- "${there[@]}" 2>/dev/null)$'\n'
+    for file in "${!there[@]}"; do
+        [[ $now == *$'\n'"${want[file]}"$'\n'* ]] ||
+            problem "${there[file]#"$ROOT"} was changed since it was installed. The installer puts it right."
+    done
 }
 
 # The helper scripts Steam looks for, against the ones there are.
@@ -70,7 +78,8 @@ check_steam_asks() {
         '(steamos|holo)-polkit-helpers/[a-z][a-z-]+|(steamos|holo)-session-select' "$STEAM" 2>/dev/null | sort -u)
     [[ $asked == *steamos-session-select* ]] ||
         problem "Steam no longer names steamos-session-select, so Switch to Desktop may not work. This repo needs an update."
-    for name in $asked; do
+    while IFS= read -r name; do
+        [[ -n $name ]] || continue
         case ${name#*/} in
             # For a Steam Deck's own hardware, SteamOS itself, or developers.
             jupiter-check-support | jupiter-dock-updater | jupiter-fan-control | jupiter-get-als-gain) ;;
@@ -80,7 +89,7 @@ check_steam_asks() {
             *) [[ -x $ROOT/usr/bin/$name ]] ||
                 problem "Steam looks for /usr/bin/$name, and it is not there. This repo needs an update." ;;
         esac
-    done
+    done <<<"$asked"
 }
 
 # The name of the program that listens at an address, or of its container. Nothing
@@ -95,9 +104,13 @@ listener_at() { # listener_at <line of ss> <port>
 # Decky Loader and its plugins reach Steam on port 8080, and answer on 1337. Neither
 # can use another port, so a program there keeps them from working.
 check_decky() {
-    local line address name port owner
+    local line lines address name port owner
     for port in 8080 1337; do
         [[ $port == 8080 ]] && owner=Steam || owner="Decky Loader"
+        if ! lines=$(ss -Hltnp "sport = :$port" 2>/dev/null); then
+            problem "What uses port $port cannot be seen, because ss does not work."
+            continue
+        fi
         while read -r line; do
             [[ -n $line ]] || continue
             address=$(awk '{print $4}' <<<"$line")
@@ -116,12 +129,12 @@ check_decky() {
                 problem "Another program uses port $port, which $owner needs. To see which: sudo ss -ltnp 'sport = :$port'"
             fi
             break
-        done < <(ss -Hltnp "sport = :$port" 2>/dev/null)
+        done <<<"$lines"
     done
 }
 
 # Before the first start there is no settings file yet, and the default one counts.
-[[ -e $SETTINGS_FILE ]] || SETTINGS_FILE=$ROOT/usr/lib/steam-session/settings.default
+has_no_settings && SETTINGS_FILE=$ROOT/usr/lib/steam-session/settings.default
 
 check_programs
 report "Gamescope and Steam"
@@ -145,8 +158,8 @@ uses_old_gamescope &&
     echo "NOTE   The session uses the Gamescope from before, since the new one crashed. An update of Gamescope ends that. To try the new one now: rm $USE_OLD"
 has_fast_gamescope && [[ $(getcap "$ROOT/$FAST_GAMESCOPE") == *cap_sys_nice* ]] ||
     echo "NOTE   Gamescope runs at normal priority, so the picture can be less smooth. Run the installer again."
-[[ -s $LOG_DIR/last-switch-failed ]] &&
-    echo "NOTE   The last Return to Gaming Mode needed a password: $(plain "$(head -c 400 "$LOG_DIR/last-switch-failed")")"
+[[ -s $HOME/$SWITCH_FAILED ]] &&
+    echo "NOTE   The last Return to Gaming Mode needed a password: $(plain "$(head -c 400 "$HOME/$SWITCH_FAILED")")"
 command -v mangoapp >/dev/null ||
     echo "NOTE   MangoHud is not installed, so there is no performance overlay. To get it: sudo pacman -S mangohud"
 
