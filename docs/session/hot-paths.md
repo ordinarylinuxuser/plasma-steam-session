@@ -8,7 +8,7 @@ Where the session spends its time, and what each path may cost. A performance re
 | --- | --- | --- |
 | Our checks before Gamescope starts | 1 second | The log's times, on the host |
 | Our own work in a switch, without Steam's or Plasma's | 1 second | The log's times, on the host |
-| The setup check, SES-09 | 10 seconds | `time steam-session-check`, on the host |
+| The setup check, SES-09 | 10 seconds | `time steam-session-check`, on the host: 1.5 seconds on 2026-12-27 |
 
 ## How large the data gets
 
